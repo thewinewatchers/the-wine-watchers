@@ -1,7 +1,7 @@
 "use client";
 
 import { Suspense, useEffect, useMemo, useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { supabase } from "@/lib/supabaseClient";
 import ImageGalleryEditor from "../../components/ImageGalleryEditor";
@@ -327,9 +327,7 @@ function getApiErrorMessage(
 }
 
 function AdminCatalogueContent() {
-  const router = useRouter();
   const searchParams = useSearchParams();
-  const initialSearch = searchParams.get("search") || "";
 
   const [wines, setWines] = useState<Wine[]>([]);
   const [form, setForm] = useState<WineForm>(emptyForm);
@@ -341,8 +339,8 @@ function AdminCatalogueContent() {
   const [updatingVisibilityId, setUpdatingVisibilityId] = useState<string | null>(
     null
   );
-  const [searchWine, setSearchWine] = useState(initialSearch);
-  const [selectedCategory, setSelectedCategory] = useState("");
+  const searchWine = searchParams.get("search") || "";
+  const selectedCategory = searchParams.get("category") || "";
   const [errorMessage, setErrorMessage] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
 
@@ -422,26 +420,16 @@ function AdminCatalogueContent() {
     loadCatalogueReferences();
   }, []);
 
-  useEffect(() => {
-    const currentSearch = searchParams.get("search") || "";
-    const nextSearch = searchWine.trim();
-
-    if (currentSearch === nextSearch) return;
-
-    const params = new URLSearchParams(searchParams.toString());
-
-    if (nextSearch) {
-      params.set("search", nextSearch);
+  function updateCatalogueFilter(key: "search" | "category", value: string) {
+    const params = new URLSearchParams(window.location.search);
+    if (value) {
+      params.set(key, value);
     } else {
-      params.delete("search");
+      params.delete(key);
     }
-
-    const queryString = params.toString();
-    router.replace(
-      queryString ? `/admin/catalogue?${queryString}` : "/admin/catalogue",
-      { scroll: false }
-    );
-  }, [searchWine, router, searchParams]);
+    const query = params.toString();
+    window.history.replaceState(null, "", query ? `/admin/catalogue?${query}` : "/admin/catalogue");
+  }
 
   const categoryOptions = useMemo(() => {
     const categories = new Set(
@@ -479,9 +467,11 @@ function AdminCatalogueContent() {
 
   const slugWarning = useMemo(() => getSlugWarning(form), [form]);
 
-  const catalogueSearchQuery = searchWine.trim()
-    ? `?search=${encodeURIComponent(searchWine.trim())}`
-    : "";
+  const catalogueFilters = new URLSearchParams();
+  if (searchWine.trim()) catalogueFilters.set("search", searchWine.trim());
+  if (selectedCategory) catalogueFilters.set("category", selectedCategory);
+  const catalogueQueryString = catalogueFilters.toString();
+  const catalogueSearchQuery = catalogueQueryString ? `?${catalogueQueryString}` : "";
 
   async function handleExportExcel() {
     if (exporting) return;
@@ -1160,7 +1150,7 @@ function AdminCatalogueContent() {
               <input
                 type="text"
                 value={searchWine}
-                onChange={(e) => setSearchWine(e.target.value)}
+                onChange={(e) => updateCatalogueFilter("search", e.target.value)}
                 placeholder="Rechercher un vin..."
                 className="w-full rounded-xl border border-neutral-300 px-4 py-3 text-sm"
               />
@@ -1173,7 +1163,7 @@ function AdminCatalogueContent() {
               <select
                 id="catalogue-category-filter"
                 value={selectedCategory}
-                onChange={(event) => setSelectedCategory(event.target.value)}
+                onChange={(event) => updateCatalogueFilter("category", event.target.value)}
                 className="w-full rounded-xl border border-neutral-300 bg-white px-4 py-3 text-sm"
               >
                 <option value="">Toutes les catégories</option>

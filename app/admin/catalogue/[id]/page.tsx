@@ -332,10 +332,14 @@ export default function AdminEditWinePage() {
   const searchParams = useSearchParams();
   const wineId = String(params.id || "");
 
+  const catalogueFilters = new URLSearchParams();
   const search = searchParams.get("search") || "";
-
-  const backToCatalogueHref = search
-    ? `/admin/catalogue?search=${encodeURIComponent(search)}`
+  const category = searchParams.get("category") || "";
+  if (search) catalogueFilters.set("search", search);
+  if (category) catalogueFilters.set("category", category);
+  const catalogueQueryString = catalogueFilters.toString();
+  const backToCatalogueHref = catalogueQueryString
+    ? `/admin/catalogue?${catalogueQueryString}`
     : "/admin/catalogue";
 
   const [form, setForm] = useState<WineForm>(emptyForm);
