@@ -546,7 +546,7 @@ export async function generateMetadata({ params }: PageProps) {
 export default async function ProducteurPage({ params }: PageProps) {
   const { slug } = await params;
 
-  if (slug === "opus-one-winery") {
+  if (slug === "opus-one-winery" || slug === "domaine-opus-one") {
     permanentRedirect("/producteur/opus-one");
   }
 
