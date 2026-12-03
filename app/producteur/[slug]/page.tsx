@@ -550,6 +550,10 @@ export default async function ProducteurPage({ params }: PageProps) {
     permanentRedirect("/producteur/opus-one");
   }
 
+  if (slug === "louis-jadot") {
+    permanentRedirect("/producteur/maison-louis-jadot");
+  }
+
   if (slug === "armand-rousseau") {
     permanentRedirect("/producteur/domaine-armand-rousseau");
   }
