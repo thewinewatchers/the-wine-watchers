@@ -558,6 +558,22 @@ export default async function ProducteurPage({ params }: PageProps) {
     permanentRedirect("/producteur/domaine-armand-rousseau");
   }
 
+  if (slug === "faiveley") {
+    permanentRedirect("/producteur/domaine-faiveley");
+  }
+
+  if (slug === "les-forts-de-latour") {
+    permanentRedirect("/producteur/chateau-latour");
+  }
+
+  if (slug === "alter-ego-de-palmer") {
+    permanentRedirect("/producteur/chateau-palmer");
+  }
+
+  if (slug === "le-petit-de-mouton-rothschild") {
+    permanentRedirect("/producteur/chateau-mouton-rothschild");
+  }
+
   const { data: producerData } = await supabase
     .from("wines")
     .select("producer");
