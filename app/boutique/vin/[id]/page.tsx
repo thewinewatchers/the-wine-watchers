@@ -11,6 +11,8 @@ export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
 const legacySlugRedirects: Record<string, string> = {
+  "la-tache-grand-cru-2016": "la-tache-grand-cru-2016-drc",
+  "richebourg-2018": "domaine-romanee-conti-richebourg-2018",
   "for-de-pingus-2021-magnum": "flor-de-pingus-2021-magnum",
   "for-de-pingus-2023": "flor-de-pingus-2023",
   "chateau-belair-monange-2025-primeur-copie": "chateau-belair-monange-2025",
