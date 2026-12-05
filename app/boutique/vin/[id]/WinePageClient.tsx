@@ -1177,13 +1177,13 @@ export default function WinePage({ initialWine }: { initialWine: Wine }) {
                 type="button"
                 onClick={addToCart}
                 disabled={!isAvailable || addingToCart}
-                className="rounded bg-[#8a1f1f] px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#641313] disabled:cursor-not-allowed disabled:bg-stone-300"
+                className={`rounded px-6 py-3 text-sm font-semibold text-white transition-colors disabled:cursor-not-allowed ${!isAvailable ? "bg-[#800020] disabled:opacity-100" : "bg-[#8a1f1f] hover:bg-[#641313] disabled:bg-stone-300"}`}
               >
                 {addingToCart
                   ? "Réservation…"
                   : isAvailable
                     ? "Ajouter au panier"
-                    : "Épuisé"}
+                    : "ÉPUISÉ"}
               </button>
 
               <button
