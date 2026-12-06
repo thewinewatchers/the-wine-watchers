@@ -1,4 +1,5 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
+import { ADMIN_COOKIE_NAME, verifyAdminSession } from "@/lib/adminAuth";
 import { createClient } from "@supabase/supabase-js";
 import nodemailer from "nodemailer";
 
@@ -18,113 +19,6 @@ type Order = {
   bank_transfer_reference: string | null;
 };
 
-function getBearerToken(request: Request) {
-  const authorization = request.headers.get("authorization") || "";
-
-  if (!authorization.toLowerCase().startsWith("bearer ")) {
-    return "";
-  }
-
-  return authorization.slice(7).trim();
-}
-
-function getServerConfig() {
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || "";
-  const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "";
-  const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || "";
-
-  if (!supabaseUrl || !supabaseAnonKey || !supabaseServiceKey) {
-    throw new Error("Configuration Supabase serveur incomplète.");
-  }
-
-  return {
-    supabaseUrl,
-    supabaseAnonKey,
-    supabaseServiceKey,
-  };
-}
-
-async function requireAdmin(request: Request) {
-  const { supabaseUrl, supabaseAnonKey, supabaseServiceKey } =
-    getServerConfig();
-
-  const accessToken = getBearerToken(request);
-
-  if (!accessToken) {
-    return {
-      error: NextResponse.json(
-        { error: "Connexion administrateur requise." },
-        { status: 401 }
-      ),
-    };
-  }
-
-  const supabaseAuth = createClient(supabaseUrl, supabaseAnonKey, {
-    auth: {
-      persistSession: false,
-      autoRefreshToken: false,
-    },
-  });
-
-  const {
-    data: { user },
-    error: userError,
-  } = await supabaseAuth.auth.getUser(accessToken);
-
-  if (userError || !user) {
-    return {
-      error: NextResponse.json(
-        { error: "Session administrateur invalide ou expirée." },
-        { status: 401 }
-      ),
-    };
-  }
-
-  const adminEmailsRaw =
-    process.env.ADMIN_EMAILS || process.env.ADMIN_EMAIL || "";
-
-  const allowedEmails = adminEmailsRaw
-    .split(",")
-    .map((email) => email.trim().toLowerCase())
-    .filter(Boolean);
-
-  const userEmail = String(user.email || "").trim().toLowerCase();
-
-  const metadataRole = String(
-    user.app_metadata?.role || user.user_metadata?.role || ""
-  )
-    .trim()
-    .toLowerCase();
-
-  const metadataAdmin =
-    user.app_metadata?.is_admin === true ||
-    user.user_metadata?.is_admin === true ||
-    metadataRole === "admin";
-
-  const emailAllowed = allowedEmails.includes(userEmail);
-
-  if (!metadataAdmin && !emailAllowed) {
-    return {
-      error: NextResponse.json(
-        { error: "Accès administrateur refusé." },
-        { status: 403 }
-      ),
-    };
-  }
-
-  const supabaseAdmin = createClient(supabaseUrl, supabaseServiceKey, {
-    auth: {
-      persistSession: false,
-      autoRefreshToken: false,
-    },
-  });
-
-  return {
-    user,
-    supabaseAdmin,
-  };
-}
-
 function formatPrice(value: number | string | null) {
   const amount = Number(value || 0);
 
@@ -143,25 +37,22 @@ function escapeHtml(value: unknown) {
     .replace(/'/g, "&#039;");
 }
 
-export async function POST(request: Request) {
+export async function POST(request: NextRequest) {
   try {
-    const auth = await requireAdmin(request);
-
-    if ("error" in auth) {
-      return auth.error;
-    }
-
+    if (!verifyAdminSession(request.cookies.get(ADMIN_COOKIE_NAME)?.value)) return NextResponse.json({error:"Connexion administrateur requise."},{status:401});
+    if (request.headers.get("origin") !== new URL(request.url).origin) return NextResponse.json({error:"Requête interdite."},{status:403});
+    const supabaseAdmin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, {auth:{persistSession:false,autoRefreshToken:false}});
     const body = await request.json();
     const orderId = String(body?.orderId || "").trim();
 
-    if (!orderId) {
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(orderId)) {
       return NextResponse.json(
         { error: "Identifiant de commande manquant." },
         { status: 400 }
       );
     }
 
-    const { data, error } = await auth.supabaseAdmin
+    const { data, error } = await supabaseAdmin
       .from("orders")
       .select(
         "id,customer_first_name,customer_last_name,customer_email,total_amount,currency,status,payment_status,payment_method,bank_transfer_reference"
@@ -178,7 +69,7 @@ export async function POST(request: Request) {
 
     const order = data as Order;
 
-    if (order.payment_status === "paid") {
+    if (order.payment_status === "paid" || order.status === "cancelled") {
       return NextResponse.json(
         { error: "Cette commande est déjà marquée comme payée." },
         { status: 400 }
@@ -377,9 +268,7 @@ www.thewinewatchers.com`;
     return NextResponse.json(
       {
         error:
-          error instanceof Error
-            ? error.message
-            : "Impossible d’envoyer le rappel de paiement.",
+          "Impossible d’envoyer le rappel de paiement.",
       },
       { status: 500 }
     );

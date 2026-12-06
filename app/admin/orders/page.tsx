@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { supabase } from "@/lib/supabaseClient";
+
 
 type Order = {
   id: string;
@@ -117,30 +117,15 @@ export default function AdminOrdersPage() {
       setErrorMessage("");
 
       try {
-        const { data: ordersData, error: ordersError } = await supabase
-          .from("orders")
-          .select("*")
-          .order("created_at", { ascending: false });
-
-        if (ordersError) {
-          throw ordersError;
-        }
-
-        const { data: itemsData, error: itemsError } = await supabase
-          .from("order_items")
-          .select("*")
-          .order("created_at", { ascending: true });
-
-        if (itemsError) {
-          throw itemsError;
-        }
-
-        setOrders((ordersData || []) as Order[]);
-        setItems((itemsData || []) as OrderItem[]);
+        const response = await fetch("/api/admin/orders", { cache: "no-store" });
+        if (!response.ok) throw new Error("Chargement impossible");
+        const result = await response.json();
+        setOrders(result.orders);
+        setItems(result.items);
       } catch (error) {
         console.error("Erreur chargement commandes :", error);
         setErrorMessage(
-          "Impossible de charger les commandes. Vérifiez les droits Supabase/RLS."
+          "Impossible de charger les commandes. Vérifiez votre connexion administrateur."
         );
       } finally {
         setLoading(false);
@@ -158,59 +143,19 @@ export default function AdminOrdersPage() {
     setErrorMessage("");
     setSuccessMessage("");
 
-    const payload =
-      nextStatus === "paid"
-        ? {
-            status: "paid",
-            payment_status: "paid",
-          }
-        : {
-            status: "bank_transfer_pending",
-            payment_status: "unpaid",
-          };
-
-    const { data, error } = await supabase
-      .from("orders")
-      .update(payload)
-      .eq("id", orderId)
-      .select("id, status, payment_status")
-      .single();
-
-    if (error) {
-      console.error("Erreur mise à jour paiement :", error);
-      setErrorMessage(
-        `Impossible de modifier le statut de la commande : ${error.message}`
-      );
-      setUpdatingOrderId(null);
-      return;
-    }
-
-    if (!data) {
-      setErrorMessage(
-        "La commande n’a pas été modifiée. Vérifiez les droits Supabase/RLS."
-      );
-      setUpdatingOrderId(null);
-      return;
-    }
-
-    setOrders((previousOrders) =>
-      previousOrders.map((order) =>
-        order.id === orderId
-          ? {
-              ...order,
-              status: data.status,
-              payment_status: data.payment_status,
-            }
-          : order
-      )
-    );
-
-    setSuccessMessage(
-      nextStatus === "paid"
-        ? "Commande marquée comme payée."
-        : "Commande remise en attente de virement."
-    );
-    setUpdatingOrderId(null);
+    try {
+      if (!window.confirm("Confirmer la modification du statut de paiement ?")) return;
+      const response = await fetch("/api/admin/orders", {
+        method: "PATCH", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ orderId, nextStatus })
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Modification impossible");
+      setOrders(previous => previous.map(order => order.id === orderId ? { ...order, status: data.status, payment_status: data.payment_status } : order));
+      setSuccessMessage("Statut de paiement mis à jour.");
+    } catch (error) {
+      setErrorMessage(error instanceof Error ? error.message : "Modification impossible");
+    } finally { setUpdatingOrderId(null); }
   }
 
   async function sendPaymentReminder(orderId: string) {
@@ -219,22 +164,11 @@ export default function AdminOrdersPage() {
     setSuccessMessage("");
 
     try {
-      const {
-        data: { session },
-      } = await supabase.auth.getSession();
-
-      if (!session?.access_token) {
-        setErrorMessage(
-          "Session administrateur introuvable. Reconnectez-vous à l’administration."
-        );
-        return;
-      }
-
+      if (!window.confirm("Envoyer un rappel de paiement au client ?")) return;
       const response = await fetch("/api/admin/orders/payment-reminder", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${session.access_token}`,
         },
         body: JSON.stringify({ orderId }),
       });
@@ -311,13 +245,10 @@ export default function AdminOrdersPage() {
           </div>
         )}
 
+        {errorMessage && <div className="mb-6 rounded-2xl border border-red-200 bg-red-50 p-4 text-red-800">{errorMessage}</div>}
         {loading ? (
           <div className="rounded-3xl border border-[#e6dcc8] bg-white p-8 shadow-sm">
             Chargement des commandes...
-          </div>
-        ) : errorMessage ? (
-          <div className="rounded-3xl border border-red-200 bg-red-50 p-8 text-red-800 shadow-sm">
-            {errorMessage}
           </div>
         ) : orders.length === 0 ? (
           <div className="rounded-3xl border border-[#e6dcc8] bg-white p-8 shadow-sm">
@@ -396,7 +327,7 @@ export default function AdminOrdersPage() {
                               )
                             }
                             disabled={
-                              updatingOrderId === order.id ||
+                              !isBankTransfer || order.status === "cancelled" || updatingOrderId === order.id ||
                               (order.status === "bank_transfer_pending" &&
                                 order.payment_status === "unpaid")
                             }
@@ -411,7 +342,7 @@ export default function AdminOrdersPage() {
                               updateOrderPaymentStatus(order.id, "paid")
                             }
                             disabled={
-                              updatingOrderId === order.id ||
+                              !isBankTransfer || order.status === "cancelled" || updatingOrderId === order.id ||
                               order.payment_status === "paid"
                             }
                             className="rounded-full bg-[#8a1f1f] px-4 py-3 text-xs font-semibold uppercase tracking-[0.15em] text-white transition hover:bg-[#641313] disabled:cursor-not-allowed disabled:opacity-50"
@@ -421,7 +352,7 @@ export default function AdminOrdersPage() {
                               : "Marquer comme payé"}
                           </button>
 
-                          {isBankTransfer && !isPaid && (
+                          {isBankTransfer && !isPaid && order.status !== "cancelled" && (
                             <button
                               type="button"
                               onClick={() => sendPaymentReminder(order.id)}
