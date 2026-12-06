@@ -107,6 +107,11 @@ const adminLinks = [
       "Consulter les commandes, devis PDF, factures PDF et paiements.",
   },
   {
+    title: "Clients",
+    href: "/admin/clients",
+    description: "Consulter les comptes clients, leurs commandes et leurs listes de souhaits.",
+  },
+  {
     title: "Newsletter",
     href: "/admin/newsletter",
     description:
