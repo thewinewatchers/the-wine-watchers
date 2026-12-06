@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { jsPDF } from "jspdf";
 import { existsSync, readFileSync } from "fs";
 import path from "path";
-import { supabase } from "@/lib/supabaseClient";
+import { orderDb, orderAccess } from "@/lib/orderAccess";
 
 export const runtime = "nodejs";
 
@@ -91,10 +91,13 @@ export async function GET(
   }
 ) {
   try {
+    const access = await orderAccess(request);
+    if (!access) return NextResponse.json({error:"Authentification requise."},{status:401});
+    const supabase = orderDb();
     const params = await context.params;
     const orderId = String(params.id || "").trim();
 
-    if (!orderId) {
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(orderId)) {
       return NextResponse.json(
         { error: "Commande introuvable." },
         { status: 404 }
@@ -113,13 +116,12 @@ export async function GET(
       return NextResponse.json(
         {
           error: "Erreur Supabase lors de la lecture de la commande.",
-          details: orderError.message,
         },
         { status: 500 }
       );
     }
 
-    if (!order) {
+    if (!order || (!access.admin && order.user_id !== access.userId)) {
       return NextResponse.json(
         {
           error: "Commande non trouvée.",
@@ -141,7 +143,6 @@ export async function GET(
       return NextResponse.json(
         {
           error: "Impossible de charger les lignes de commande.",
-          details: itemsError.message,
         },
         { status: 500 }
       );
@@ -460,6 +461,7 @@ export async function GET(
       status: 200,
       headers: {
         "Content-Type": "application/pdf",
+        "Cache-Control": "private, no-store",
         "Content-Disposition": `attachment; filename="facture-${invoiceNumber}.pdf"`,
       },
     });

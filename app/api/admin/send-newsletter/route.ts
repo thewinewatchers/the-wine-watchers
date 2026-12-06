@@ -1,3 +1,5 @@
+import { cookies } from "next/headers";
+import { ADMIN_COOKIE_NAME, verifyAdminSession } from "@/lib/adminAuth";
 import { createHmac } from "crypto";
 import { NextResponse } from "next/server";
 import { Resend } from "resend";
@@ -192,115 +194,20 @@ function escapeAttribute(value: unknown) {
   return escapeHtml(value).replace(/`/g, "&#096;");
 }
 
-function getBearerToken(request: Request) {
-  const authorization =
-    request.headers.get("authorization") || "";
-
-  if (!authorization.toLowerCase().startsWith("bearer ")) {
-    return "";
-  }
-
-  return authorization.slice(7).trim();
-}
-
 async function requireAdmin(request: Request) {
-  const {
-    supabaseUrl,
-    supabaseAnonKey,
-    supabaseServiceKey,
-  } = getServerConfig();
-
-  const accessToken = getBearerToken(request);
-
-  if (!accessToken) {
-    return {
-      error: NextResponse.json(
-        { error: "Connexion administrateur requise." },
-        { status: 401 }
-      ),
-    };
+  const token = (await cookies()).get(ADMIN_COOKIE_NAME)?.value;
+  if (!verifyAdminSession(token)) {
+    return { error: NextResponse.json({ error: "Authentification administrateur requise." }, { status: 401 }) } as const;
   }
-
-  const supabaseAuth = createClient(
-    supabaseUrl,
-    supabaseAnonKey,
-    {
-      auth: {
-        persistSession: false,
-        autoRefreshToken: false,
-      },
-    }
-  );
-
-  const {
-    data: { user },
-    error: userError,
-  } = await supabaseAuth.auth.getUser(accessToken);
-
-  if (userError || !user) {
-    return {
-      error: NextResponse.json(
-        {
-          error:
-            "Session administrateur invalide ou expirée.",
-        },
-        { status: 401 }
-      ),
-    };
+  if (!["GET", "HEAD"].includes(request.method) &&
+      request.headers.get("origin") !== new URL(request.url).origin) {
+    return { error: NextResponse.json({ error: "Requête non autorisée." }, { status: 403 }) } as const;
   }
-
-  const allowedEmails = String(
-    process.env.ADMIN_EMAILS || ""
-  )
-    .split(",")
-    .map((email) => email.trim().toLowerCase())
-    .filter(Boolean);
-
-  const userEmail = String(user.email || "")
-    .trim()
-    .toLowerCase();
-
-  const metadataRole = String(
-    user.app_metadata?.role ||
-      user.user_metadata?.role ||
-      ""
-  )
-    .trim()
-    .toLowerCase();
-
-  const metadataAdmin =
-    user.app_metadata?.is_admin === true ||
-    user.user_metadata?.is_admin === true ||
-    metadataRole === "admin";
-
-  const emailAllowed =
-    allowedEmails.length === 0 ||
-    allowedEmails.includes(userEmail);
-
-  if (!metadataAdmin && !emailAllowed) {
-    return {
-      error: NextResponse.json(
-        { error: "Accès administrateur refusé." },
-        { status: 403 }
-      ),
-    };
-  }
-
-  const supabaseAdmin = createClient(
-    supabaseUrl,
-    supabaseServiceKey,
-    {
-      auth: {
-        persistSession: false,
-        autoRefreshToken: false,
-      },
-    }
-  );
-
-  return {
-    user,
-    supabaseAdmin,
-  };
+  const { supabaseUrl, supabaseServiceKey } = getServerConfig();
+  const supabaseAdmin = createClient(supabaseUrl, supabaseServiceKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+  return { supabaseAdmin } as const;
 }
 
 function parseNewsletterContent(

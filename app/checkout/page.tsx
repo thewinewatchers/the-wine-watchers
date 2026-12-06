@@ -631,14 +631,9 @@ export default function CheckoutPage() {
             method: "POST",
             headers: {
               "Content-Type": "application/json",
+              Authorization: `Bearer ${sessionData.session.access_token}`,
             },
-            body: JSON.stringify({
-              orderId: result.orderId,
-              items: cart,
-              totalToPay:
-                result.totalInclVat || result.totalAmount || totalToPay,
-              customerEmail: form.email,
-            }),
+            body: JSON.stringify({ orderId: result.orderId }),
           }
         );
 

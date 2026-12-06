@@ -9,7 +9,6 @@ import {
   useRef,
   useState,
 } from "react";
-import { supabase } from "@/lib/supabaseClient";
 import NewsletterEditor, {
   type NewsletterForm,
 } from "@/app/components/newsletter/NewsletterEditor";
@@ -116,41 +115,12 @@ export default function AdminNewsletterPage() {
   const [sendingNewsletter, setSendingNewsletter] =
     useState(false);
 
-  async function getAccessToken() {
-    const {
-      data: { session },
-    } = await supabase.auth.getSession();
-
-    return session?.access_token || "";
-  }
-
-  async function authenticatedFetch(
-    url: string,
-    options: RequestInit = {}
-  ) {
-    const accessToken = await getAccessToken();
-
-    if (!accessToken) {
-      throw new Error(
-        "Session administrateur absente ou expirée. Reconnectez-vous."
-      );
-    }
-
+  async function authenticatedFetch(url: string, options: RequestInit = {}) {
     const headers = new Headers(options.headers);
-
-    headers.set(
-      "Authorization",
-      `Bearer ${accessToken}`
-    );
-
     if (options.body && !headers.has("Content-Type")) {
       headers.set("Content-Type", "application/json");
     }
-
-    return fetch(url, {
-      ...options,
-      headers,
-    });
+    return fetch(url, { ...options, headers, credentials: "same-origin", cache: "no-store" });
   }
 
   function resetMessages() {

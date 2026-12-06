@@ -62,24 +62,7 @@ type CartItem = {
 };
 
 const CART_KEY = "cart";
-const SESSION_KEY = "wine_watchers_session_id";
 
-function getSessionId() {
-  if (typeof window === "undefined") return "";
-
-  let sessionId = localStorage.getItem(SESSION_KEY);
-
-  if (!sessionId) {
-    sessionId =
-      typeof crypto !== "undefined" && "randomUUID" in crypto
-        ? crypto.randomUUID()
-        : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
-
-    localStorage.setItem(SESSION_KEY, sessionId);
-  }
-
-  return sessionId;
-}
 
 function normalizeArray(value?: string[] | string): string[] {
   if (!value) return [];
@@ -613,7 +596,7 @@ export default function WinePage({ initialWine }: { initialWine: Wine }) {
       setSameAppellationWines([]);
       setSameVintageWines([]);
       setSelectedImageIndex(0);
-      setAvailableStock(parseStock(initialWine.stock));
+      setAvailableStock(0);
 
       try {
         const { data: userData } = await supabase.auth.getUser();
@@ -666,27 +649,14 @@ export default function WinePage({ initialWine }: { initialWine: Wine }) {
         }
 
         if (initialWine.id) {
-          const { data: stockData, error: stockError } = await supabase.rpc(
-            "get_available_stock",
-            { p_wine_id: initialWine.id }
-          );
-
-          if (stockError) {
-            console.error("Erreur stock disponible :", stockError);
-            setAvailableStock(parseStock(initialWine.stock));
-          } else {
-            const calculatedStock = Number(stockData);
-
-            setAvailableStock(
-              Number.isNaN(calculatedStock)
-                ? parseStock(initialWine.stock)
-                : calculatedStock
-            );
-          }
+          const response = await fetch(`/api/stock-reservations?wineId=${encodeURIComponent(initialWine.id)}`, { cache: "no-store" });
+          if (!response.ok) throw new Error("Stock indisponible");
+          const result = await response.json();
+          setAvailableStock(Number(result.availableStock) || 0);
         }
       } catch (error) {
         console.error("Erreur chargement données client :", error);
-        setAvailableStock(parseStock(initialWine.stock));
+        setAvailableStock(0);
       }
     }
 
@@ -826,7 +796,7 @@ export default function WinePage({ initialWine }: { initialWine: Wine }) {
     setCartMessage("");
 
     try {
-      const sessionId = getSessionId();
+
       const winePrice = parsePrice(wine.price);
 
       let currentCart: CartItem[] = [];
@@ -857,7 +827,6 @@ export default function WinePage({ initialWine }: { initialWine: Wine }) {
         },
         body: JSON.stringify({
           wineId: wine.id,
-          sessionId,
           quantity: newQuantity,
         }),
       });

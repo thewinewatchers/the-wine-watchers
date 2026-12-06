@@ -2,91 +2,53 @@ import { NextResponse } from "next/server";
 import Stripe from "stripe";
 import { createClient } from "@supabase/supabase-js";
 
-const stripeSecretKey = process.env.STRIPE_SECRET_KEY;
-const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
 
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-
-if (!stripeSecretKey) {
-  throw new Error("STRIPE_SECRET_KEY manquante.");
+function reply(body: object, status = 200) {
+  return NextResponse.json(body, { status, headers: { "Cache-Control": "no-store" } });
 }
-
-if (!supabaseUrl) {
-  throw new Error("NEXT_PUBLIC_SUPABASE_URL manquante.");
-}
-
-if (!supabaseServiceKey) {
-  throw new Error("SUPABASE_SERVICE_ROLE_KEY manquante.");
-}
-
-const stripe = new Stripe(stripeSecretKey);
-
-const supabaseAdmin = createClient(supabaseUrl, supabaseServiceKey);
 
 export async function POST(request: Request) {
   try {
-    if (!webhookSecret) {
-      return NextResponse.json(
-        { error: "STRIPE_WEBHOOK_SECRET manquant." },
-        { status: 500 }
-      );
-    }
-
-    const body = await request.text();
+    const key = process.env.STRIPE_SECRET_KEY;
+    const secret = process.env.STRIPE_WEBHOOK_SECRET;
+    const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+    if (!key || !secret || !url || !serviceKey) return reply({ error: "Configuration indisponible." }, 500);
+    const stripe = new Stripe(key);
     const signature = request.headers.get("stripe-signature");
-
-    if (!signature) {
-      return NextResponse.json(
-        { error: "Signature Stripe manquante." },
-        { status: 400 }
-      );
-    }
-
+    if (!signature) return reply({ error: "Signature manquante." }, 400);
     let event: Stripe.Event;
-
     try {
-      event = stripe.webhooks.constructEvent(body, signature, webhookSecret);
-    } catch (error) {
-      console.error("Signature webhook Stripe invalide :", error);
-
-      return NextResponse.json(
-        { error: "Signature webhook invalide." },
-        { status: 400 }
-      );
+      event = stripe.webhooks.constructEvent(await request.text(), signature, secret);
+    } catch {
+      return reply({ error: "Signature invalide." }, 400);
     }
-
-    if (event.type === "checkout.session.completed") {
-      const session = event.data.object as Stripe.Checkout.Session;
-      const orderId = session.metadata?.orderId;
-
-      if (!orderId) {
-        console.error("Webhook Stripe reçu sans orderId.");
-      } else {
-        const { error } = await supabaseAdmin
-          .from("orders")
-          .update({
-            status: "paid",
-            payment_status: "paid",
-            stripe_session_id: session.id,
-          })
-          .eq("id", orderId);
-
-        if (error) {
-          console.error("Erreur mise à jour commande Stripe :", error);
-        }
-      }
+    if (event.type !== "checkout.session.completed" && event.type !== "checkout.session.async_payment_succeeded") return reply({ received: true });
+    const session = event.data.object as Stripe.Checkout.Session;
+    if (session.mode !== "payment" || session.payment_status !== "paid") return reply({ received: true });
+    const id = session.metadata?.orderId;
+    if (!id) return reply({ received: true });
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) return reply({ error: "Commande invalide." }, 409);
+    const db = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
+    const { data: o, error } = await db.from("orders").select("id,total_incl_vat,total_amount,currency,payment_method,payment_status,status,stripe_session_id").eq("id", id).maybeSingle();
+    if (error) throw error;
+    const amount = Math.round(Number(o?.total_incl_vat) * 100);
+    if (!o || o.payment_method !== "card" || o.currency !== "EUR" || session.currency !== "eur" || !Number.isSafeInteger(amount) || amount <= 0 || amount !== Math.round(Number(o.total_amount) * 100) || session.amount_total !== amount || o.stripe_session_id !== session.id) {
+      console.error("Stripe: rapprochement impossible", event.id, id);
+      return reply({ error: "Rapprochement de paiement requis." }, 409);
     }
-
-    return NextResponse.json({
-      received: true,
-    });
+    if (o.payment_status === "paid") return reply({ received: true });
+    if (o.payment_status !== "unpaid" || o.status !== "pending") return reply({ error: "Etat de commande incompatible." }, 409);
+    const intent = typeof session.payment_intent === "string" ? session.payment_intent : session.payment_intent?.id;
+    if (!intent) return reply({ error: "Paiement non identifiable." }, 409);
+    const { data: updated, error: updateError } = await db.from("orders").update({ status: "paid", payment_status: "paid", stripe_payment_intent_id: intent }).eq("id", id).eq("stripe_session_id", session.id).eq("payment_method", "card").eq("payment_status", "unpaid").eq("status", "pending").eq("total_incl_vat", o.total_incl_vat).eq("total_amount", o.total_amount).eq("currency", "EUR").select("id").maybeSingle();
+    if (updateError) throw updateError;
+    if (!updated) return reply({ error: "Commande modifiee, nouvelle verification requise." }, 503);
+    return reply({ received: true });
   } catch (error) {
-    console.error("Erreur webhook Stripe :", error);
-
-    return NextResponse.json(
-      { error: "Erreur serveur webhook Stripe." },
-      { status: 500 }
-    );
+    console.error("Erreur webhook Stripe", error);
+    return reply({ error: "Erreur serveur webhook Stripe." }, 500);
   }
 }

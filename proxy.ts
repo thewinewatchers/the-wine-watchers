@@ -1,7 +1,105 @@
 import { NextResponse, type NextRequest } from "next/server";
 
+import {
+  ADMIN_COOKIE_NAME,
+  verifyAdminSession,
+} from "@/lib/adminAuth";
+
 export default async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
+
+  // ==========================================
+  // PROTECTION DE L'ADMINISTRATION
+  // ==========================================
+
+  const isAdminPage =
+    pathname === "/admin" ||
+    pathname.startsWith("/admin/");
+
+  const isAdminApi =
+    pathname === "/api/admin" ||
+    pathname.startsWith("/api/admin/");
+
+  if (isAdminPage || isAdminApi) {
+    const session = request.cookies.get(
+      ADMIN_COOKIE_NAME
+    )?.value;
+
+    const authenticated = verifyAdminSession(session);
+
+    // Page de connexion administrateur
+    if (pathname === "/admin/login") {
+      if (authenticated) {
+        const url = request.nextUrl.clone();
+        url.pathname = "/admin";
+        url.search = "";
+
+        return NextResponse.redirect(url);
+      }
+
+      const response = NextResponse.next();
+      response.headers.set("Cache-Control", "no-store");
+      return response;
+    }
+
+    // API de connexion accessible sans session
+    if (pathname === "/api/admin/login") {
+      return NextResponse.next();
+    }
+
+    // Blocage des accès non authentifiés
+    if (!authenticated) {
+      if (isAdminApi) {
+        return NextResponse.json(
+          { error: "Authentification administrateur requise." },
+          {
+            status: 401,
+            headers: {
+              "Cache-Control": "no-store",
+            },
+          }
+        );
+      }
+
+      const url = request.nextUrl.clone();
+      url.pathname = "/admin/login";
+      url.search = "";
+
+      const response = NextResponse.redirect(url);
+      response.headers.set("Cache-Control", "no-store");
+
+      return response;
+    }
+
+    // Protection des opérations administratives
+    // contre les requêtes intersites
+    if (
+      !["GET", "HEAD", "OPTIONS"].includes(request.method)
+    ) {
+      const origin = request.headers.get("origin");
+
+      if (!origin || origin !== request.nextUrl.origin) {
+        return NextResponse.json(
+          { error: "Origine de la requête non autorisée." },
+          { status: 403 }
+        );
+      }
+    }
+
+    const response = NextResponse.next();
+
+    response.headers.set("Cache-Control", "no-store");
+    response.headers.set(
+      "X-Robots-Tag",
+      "noindex, nofollow"
+    );
+
+    return response;
+  }
+
+  // ==========================================
+  // EXCLUSIONS EXISTANTES
+  // ==========================================
 
   if (
     pathname.startsWith("/api/") ||
@@ -11,6 +109,10 @@ export default async function proxy(request: NextRequest) {
   ) {
     return NextResponse.next();
   }
+
+  // ==========================================
+  // REDIRECTIONS SEO EXISTANTES
+  // ==========================================
 
   if (pathname.startsWith("/vin/") || pathname.startsWith("/vins/")) {
     const url = request.nextUrl.clone();
@@ -74,5 +176,8 @@ export default async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!api|_next|images|favicon.ico).*)"],
+  matcher: [
+    "/api/admin/:path*",
+    "/((?!api|_next|images|favicon.ico).*)",
+  ],
 };

@@ -566,8 +566,20 @@ export default function MonComptePage() {
 
                       <a
                         href={`/api/orders/${order.id}/pdf`}
-                        target="_blank"
-                        rel="noopener noreferrer"
+                        onClick={async (event) => {
+                          event.preventDefault();
+                          try {
+                            const {data} = await supabase.auth.getSession();
+                            if (!data.session) throw new Error("Reconnectez-vous.");
+                            const response = await fetch(`/api/orders/${order.id}/pdf`, {headers:{Authorization:`Bearer ${data.session.access_token}`},cache:"no-store"});
+                            if (!response.ok) throw new Error("Téléchargement impossible.");
+                            const url = URL.createObjectURL(await response.blob());
+                            const link = document.createElement("a");
+                            link.href = url; link.download = `facture-${order.id}.pdf`;
+                            document.body.appendChild(link); link.click(); link.remove();
+                            setTimeout(() => URL.revokeObjectURL(url), 1000);
+                          } catch (error) { alert(error instanceof Error ? error.message : "Téléchargement impossible."); }
+                        }}
                         className="inline-block rounded-full bg-[#8B1E2D] px-5 py-3 text-xs font-semibold uppercase tracking-[0.16em] text-white transition hover:bg-[#6f1824]"
                       >
                         Télécharger ma facture

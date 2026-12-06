@@ -19,24 +19,7 @@ type CartItem = {
 };
 
 const CART_KEY = "cart";
-const SESSION_KEY = "wine_watchers_session_id";
 
-function getSessionId() {
-  if (typeof window === "undefined") return "";
-
-  let sessionId = localStorage.getItem(SESSION_KEY);
-
-  if (!sessionId) {
-    sessionId =
-      typeof crypto !== "undefined" && "randomUUID" in crypto
-        ? crypto.randomUUID()
-        : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
-
-    localStorage.setItem(SESSION_KEY, sessionId);
-  }
-
-  return sessionId;
-}
 
 function parsePrice(value?: string | number) {
   if (value === undefined || value === null) return 0;
@@ -159,7 +142,7 @@ export default function PanierClient() {
   }, [cart]);
 
   async function reserveQuantity(item: CartItem, quantity: number) {
-    const sessionId = getSessionId();
+
 
     const response = await fetch("/api/stock-reservations", {
       method: "POST",
@@ -168,7 +151,6 @@ export default function PanierClient() {
       },
       body: JSON.stringify({
         wineId: item.id,
-        sessionId,
         quantity,
       }),
     });
@@ -189,18 +171,19 @@ export default function PanierClient() {
   }
 
   async function releaseReservation(item?: CartItem) {
-    const sessionId = getSessionId();
+    if (item && !item.id) throw new Error("Identifiant manquant");
 
-    await fetch("/api/stock-reservations", {
+
+    const response = await fetch("/api/stock-reservations", {
       method: "DELETE",
       headers: {
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
         wineId: item?.id,
-        sessionId,
       }),
     });
+    if (!response.ok) throw new Error("Libération impossible");
   }
 
   const updateQuantity = async (index: number, newQuantity: number) => {

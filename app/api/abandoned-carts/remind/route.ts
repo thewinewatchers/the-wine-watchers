@@ -1,8 +1,4 @@
 import { NextResponse } from "next/server";
-
 export async function POST() {
-  return NextResponse.json({
-    success: true,
-    message: "Route de relance panier abandonné active.",
-  });
+  return NextResponse.json({ error: "Route désactivée." }, { status: 410 });
 }

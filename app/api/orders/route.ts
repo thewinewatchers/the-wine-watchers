@@ -1,5 +1,11 @@
-import { NextResponse } from "next/server";
-import { supabase } from "@/lib/supabaseClient";
+import { NextRequest, NextResponse } from "next/server";
+import { createClient } from "@supabase/supabase-js";
+function database() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!url || !key) throw new Error("Configuration serveur manquante");
+  return createClient(url, key, {auth:{persistSession:false,autoRefreshToken:false}});
+}
 import {
   sendOrderEmails,
   type SendOrderEmailsDiagnostic,
@@ -94,7 +100,7 @@ function parsePrice(value?: string | number | null) {
   const cleaned = value
     .toString()
     .replace(/[€\s]/g, "")
-    .replace(/\./g, "")
+    .replace(/\.(?=.*[,])/g, "")
     .replace(",", ".");
 
   const parsed = Number(cleaned);
@@ -148,8 +154,9 @@ function calculateVat({
     Boolean(companyName?.trim()) && Boolean(vatNumber?.trim());
 
   const reverseCharge =
-    isProfessional &&
+    false && isProfessional &&
     countryCode !== SELLER_COUNTRY_CODE &&
+    countryCode !== "CH" &&
     Object.prototype.hasOwnProperty.call(EU_VAT_RATES, countryCode);
 
   if (reverseCharge) {
@@ -210,6 +217,7 @@ function getBankTransferInstructions(orderId: string) {
 }
 
 async function getCartShippingInfo(cart: CartItem[]) {
+  const supabase = database();
   const ids = cart
     .map((item) => (item.id ? String(item.id) : null))
     .filter((value): value is string => Boolean(value));
@@ -314,7 +322,7 @@ async function getShippingRate({
   countryCode: string;
   totalWeightKg: number;
 }) {
-  const { data, error } = await supabase
+  const { data, error } = await database()
     .from("shipping_rates")
     .select(
       "id,country_code,country_name,min_weight_kg,max_weight_kg,price_excl_vat,carrier"
@@ -335,11 +343,12 @@ async function getShippingRate({
   return data as ShippingRate | null;
 }
 
-export async function POST(request: Request) {
+export async function POST(request: NextRequest) {
 console.log("===== API ORDERS TWW =====");
   let emailDiagnostic: SendOrderEmailsDiagnostic | null = null;
 
   try {
+    const supabase = database();
     const authHeader = request.headers.get("authorization");
     const token = authHeader?.replace("Bearer ", "");
 
@@ -362,7 +371,10 @@ console.log("===== API ORDERS TWW =====");
 
     const body = await request.json();
 
-    const { customer, cart, paymentMethod, deliveryMethod, sessionId } = body;
+    const { customer, paymentMethod, deliveryMethod } = body;
+    let cart: CartItem[] = body.cart;
+    const sessionId = request.cookies.get("tww_cart_session_v2")?.value;
+    if (!sessionId || !/^[a-f0-9]{64}$/.test(sessionId)) return NextResponse.json({error:"Veuillez renouveler les réservations du panier."},{status:409});
 
     const selectedPaymentMethod: PaymentMethod =
       paymentMethod === "card" ? "card" : "bank_transfer";
@@ -393,6 +405,15 @@ console.log("===== API ORDERS TWW =====");
       );
     }
 
+    const ids = cart.map(item => item.id);
+    if (cart.length > 100 || ids.some(id => typeof id !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) || new Set(ids).size !== ids.length || cart.some(item => !Number.isSafeInteger(item.quantity) || Number(item.quantity) <= 0)) throw new CartShippingError("Panier invalide.");
+    const {data: wines, error: wineError} = await supabase.from("wines").select("id,slug,name,producer,appellation,vintage,price,image,bottle_size,packaging,category").in("id",ids).eq("hidden_from_site",false);
+    if (wineError || !wines || wines.length !== ids.length) throw new CartShippingError("Vin indisponible.");
+    cart = cart.map(item => {
+      const wine = wines.find(w => w.id === item.id)!;
+      if (!Number.isFinite(parsePrice(wine.price)) || parsePrice(wine.price) <= 0) throw new CartShippingError("Prix catalogue invalide.");
+      return {...wine, quantity:item.quantity};
+    });
     const metadata = userData.user.user_metadata || {};
 
     const companyName =
@@ -535,7 +556,7 @@ console.log("===== API ORDERS TWW =====");
       .filter(Boolean)
       .join("\n");
 
-    const { error: orderError } = await supabase.from("orders").insert({
+    const orderRecord = {
       id: orderId,
       user_id: userData.user.id,
 
@@ -580,19 +601,7 @@ console.log("===== API ORDERS TWW =====");
         selectedPaymentMethod === "bank_transfer" ? orderId : null,
 
       bank_transfer_instructions: bankTransferInstructions,
-    });
-
-    if (orderError) {
-      console.error("Erreur création commande Supabase :", orderError);
-
-      return NextResponse.json(
-        {
-          error: "Erreur lors de la création de la commande.",
-          details: orderError.message,
-        },
-        { status: 500 }
-      );
-    }
+    };
 
     const orderItems = cart.map((item: CartItem) => {
       const unitPrice = parsePrice(item.price);
@@ -617,41 +626,8 @@ console.log("===== API ORDERS TWW =====");
       };
     });
 
-    const { error: itemsError } = await supabase
-      .from("order_items")
-      .insert(orderItems);
-
-    if (itemsError) {
-      console.error("Erreur création lignes commande Supabase :", itemsError);
-
-      return NextResponse.json(
-        {
-          error: "Commande créée, mais erreur sur les lignes de commande.",
-          details: itemsError.message,
-        },
-        { status: 500 }
-      );
-    }
-
-    if (sessionId) {
-      const { error: stockFinalizeError } = await supabase.rpc(
-        "finalize_reserved_stock",
-        { p_session_id: sessionId }
-      );
-
-      if (stockFinalizeError) {
-        console.error("Erreur finalisation stock :", stockFinalizeError);
-
-        return NextResponse.json(
-          {
-            error:
-              "Commande créée, mais erreur lors de la mise à jour du stock.",
-            details: stockFinalizeError.message,
-          },
-          { status: 500 }
-        );
-      }
-    }
+    const {error: commitError} = await supabase.rpc("tww_commit_order_v2", {p_order:orderRecord,p_items:orderItems,p_session_id:sessionId});
+    if (commitError) { console.error("Commande refusée",commitError.code); return NextResponse.json({error:"Commande non enregistrée. Vérifiez le panier et les réservations."},{status:409}); }
 
     await supabase
       .from("abandoned_carts")
@@ -659,7 +635,7 @@ console.log("===== API ORDERS TWW =====");
       .eq("user_id", userData.user.id)
       .eq("status", "open");
 
-    emailDiagnostic = await sendOrderEmails({
+    try { emailDiagnostic = await sendOrderEmails({
       orderId,
       customerFirstName: customer.firstName,
       customerLastName: customer.lastName,
@@ -683,10 +659,7 @@ console.log("===== API ORDERS TWW =====");
       selectedPaymentMethod,
       bankTransferInstructions,
     });
-console.log(
-  "DIAGNOSTIC EMAIL COMMANDE :",
-  JSON.stringify(emailDiagnostic, null, 2)
-);
+    } catch { console.error("Envoi confirmation impossible après enregistrement"); }
     return NextResponse.json({
       success: true,
       orderId,

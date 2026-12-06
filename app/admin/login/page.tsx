@@ -1,120 +1,144 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
-import { supabase } from "@/lib/supabaseClient";
+import { useState, type FormEvent } from "react";
 
 export default function AdminLoginPage() {
-  const router = useRouter();
-
-  const [email, setEmail] = useState("");
+  const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
-  const [message, setMessage] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
 
-  async function seConnecter(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setMessage("");
+  async function handleSubmit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
 
-    const { error } = await supabase.auth.signInWithPassword({
-      email,
-      password,
-    });
+    setLoading(true);
+    setError("");
 
-    if (error) {
-      setMessage("Connexion impossible. Vérifie l’email et le mot de passe.");
-      return;
+    try {
+      const response = await fetch("/api/admin/login", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        credentials: "same-origin",
+        body: JSON.stringify({ username, password }),
+      });
+
+      if (response.status === 429) {
+        setError(
+          "Trop de tentatives. Veuillez patienter avant de réessayer."
+        );
+        return;
+      }
+
+      if (!response.ok) {
+        setError(
+          "Identifiants incorrects ou connexion indisponible."
+        );
+        return;
+      }
+
+      window.location.replace("/admin");
+    } catch {
+      setError(
+        "Connexion impossible. Veuillez réessayer."
+      );
+    } finally {
+      setPassword("");
+      setLoading(false);
     }
-
-    router.push("/admin");
-    router.refresh();
   }
 
   return (
-    <main
-      style={{
-        minHeight: "100vh",
-        background: "linear-gradient(135deg, #16080b, #2b0f16)",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        padding: "40px 20px",
-        fontFamily: "Georgia, serif",
-        color: "#fffaf3",
-      }}
-    >
-      <form
-        onSubmit={seConnecter}
-        style={{
-          width: "100%",
-          maxWidth: 460,
-          background: "#fffaf3",
-          color: "#1f1a17",
-          borderRadius: 32,
-          padding: 34,
-          display: "grid",
-          gap: 18,
-        }}
-      >
-        <p
-          style={{
-            letterSpacing: 5,
-            textTransform: "uppercase",
-            color: "#9b6a24",
-            fontSize: 13,
-            margin: 0,
-          }}
-        >
-          Accès sécurisé
-        </p>
+    <main className="min-h-screen flex items-center justify-center bg-[#f7f4ed] px-4 py-16">
+      <div className="w-full max-w-md rounded-2xl border border-[#d8c8a8] bg-white p-8 shadow-lg sm:p-10">
 
-        <h1 style={{ margin: 0, fontSize: 42 }}>Admin</h1>
+        <div className="mb-8 text-center">
+          <p className="text-sm uppercase tracking-[0.25em] text-[#9b7b42]">
+            The Wine Watchers
+          </p>
 
-        <input
-          type="email"
-          required
-          placeholder="Email admin"
-          value={email}
-          onChange={(event) => setEmail(event.target.value)}
-          style={inputStyle}
-        />
+          <h1 className="mt-4 text-3xl font-semibold text-[#30271e]">
+            Administration
+          </h1>
 
-        <input
-          type="password"
-          required
-          placeholder="Mot de passe"
-          value={password}
-          onChange={(event) => setPassword(event.target.value)}
-          style={inputStyle}
-        />
+          <p className="mt-3 text-sm text-gray-600">
+            Accès sécurisé au Centre de pilotage
+          </p>
+        </div>
 
-        {message && (
-          <p style={{ color: "#8b0000", lineHeight: 1.5 }}>{message}</p>
-        )}
+        <form onSubmit={handleSubmit} className="space-y-5">
 
-        <button
-          type="submit"
-          style={{
-            padding: "15px 24px",
-            borderRadius: 999,
-            border: "none",
-            background: "#1f1a17",
-            color: "white",
-            fontWeight: "bold",
-            cursor: "pointer",
-          }}
-        >
-          Se connecter
-        </button>
-      </form>
+          <div>
+            <label
+              htmlFor="username"
+              className="mb-2 block text-sm font-medium text-[#30271e]"
+            >
+              Identifiant administrateur
+            </label>
+
+            <input
+              id="username"
+              type="text"
+              autoComplete="username"
+              autoCapitalize="none"
+              spellCheck={false}
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+              maxLength={256}
+              required
+              disabled={loading}
+              className="w-full rounded-lg border border-[#d8c8a8] bg-white px-4 py-3 text-gray-900 outline-none focus:border-[#9b7b42] focus:ring-1 focus:ring-[#9b7b42]"
+            />
+          </div>
+
+          <div>
+            <label
+              htmlFor="password"
+              className="mb-2 block text-sm font-medium text-[#30271e]"
+            >
+              Mot de passe
+            </label>
+
+            <input
+              id="password"
+              type="password"
+              autoComplete="current-password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              maxLength={1024}
+              required
+              disabled={loading}
+              className="w-full rounded-lg border border-[#d8c8a8] bg-white px-4 py-3 text-gray-900 outline-none focus:border-[#9b7b42] focus:ring-1 focus:ring-[#9b7b42]"
+            />
+          </div>
+
+          {error && (
+            <div
+              role="alert"
+              className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700"
+            >
+              {error}
+            </div>
+          )}
+
+          <button
+            type="submit"
+            disabled={loading}
+            className="w-full rounded-lg bg-[#8b6b35] px-4 py-3 font-semibold text-white transition hover:bg-[#735728] disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {loading ? "Connexion en cours..." : "Se connecter"}
+          </button>
+
+        </form>
+
+        <div className="mt-8 border-t border-[#e8dfce] pt-5 text-center">
+          <p className="text-xs text-gray-500">
+            Espace réservé aux administrateurs autorisés.
+          </p>
+        </div>
+
+      </div>
     </main>
   );
 }
-
-const inputStyle: React.CSSProperties = {
-  width: "100%",
-  padding: "14px 16px",
-  borderRadius: 16,
-  border: "1px solid #d8cbbb",
-  fontFamily: "Georgia, serif",
-  fontSize: 16,
-};

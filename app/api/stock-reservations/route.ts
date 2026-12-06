@@ -1,144 +1,45 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
-
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
-const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY!;
-
-const supabase = createClient(supabaseUrl, supabaseServiceKey);
-
-const RESERVATION_MINUTES = 30;
-
-export async function POST(request: Request) {
-  try {
-    const body = await request.json();
-
-    const wineId = body.wineId;
-    const sessionId = body.sessionId;
-    const quantity = Number(body.quantity);
-
-    if (!wineId || !sessionId || !quantity || quantity <= 0) {
-      return NextResponse.json(
-        { error: "Données de réservation invalides." },
-        { status: 400 }
-      );
-    }
-
-    await supabase
-      .from("stock_reservations")
-      .delete()
-      .lte("expires_at", new Date().toISOString());
-
-    await supabase
-      .from("stock_reservations")
-      .delete()
-      .eq("wine_id", wineId)
-      .eq("session_id", sessionId);
-
-    const { data: availableStock, error: stockError } = await supabase.rpc(
-      "get_available_stock",
-      { p_wine_id: wineId }
-    );
-
-    if (stockError) {
-      return NextResponse.json(
-        { error: "Impossible de vérifier le stock disponible." },
-        { status: 500 }
-      );
-    }
-
-    if (availableStock === null || availableStock < quantity) {
-      return NextResponse.json(
-        {
-          error: "Stock insuffisant.",
-          availableStock: availableStock ?? 0,
-        },
-        { status: 409 }
-      );
-    }
-
-    const expiresAt = new Date(
-      Date.now() + RESERVATION_MINUTES * 60 * 1000
-    ).toISOString();
-
-    const { error: insertError } = await supabase
-      .from("stock_reservations")
-      .insert({
-        wine_id: wineId,
-        session_id: sessionId,
-        quantity,
-        expires_at: expiresAt,
-      });
-
-    if (insertError) {
-  console.error("Erreur insertion stock_reservations :", insertError);
-
-  return NextResponse.json(
-    {
-      error: "Impossible de réserver le stock.",
-      details: insertError.message,
-    },
-    { status: 500 }
-  );
+import { randomBytes } from "node:crypto";
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+const COOKIE = "tww_cart_session_v2";
+const uuid = (v: unknown): v is string => typeof v === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
+function db() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  // Ce lot est exclusivement destinÃ© au projet de test.
+  if (!url || new URL(url).hostname !== "xrsnzxocoyoqghgaccxa.supabase.co" || !key) throw new Error("Projet de production requis");
+  return createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
 }
-
-    const { data: newAvailableStock } = await supabase.rpc(
-      "get_available_stock",
-      { p_wine_id: wineId }
-    );
-
-    return NextResponse.json({
-      success: true,
-      reservedQuantity: quantity,
-      expiresAt,
-      availableStock: newAvailableStock ?? 0,
-    });
-  } catch (error) {
-    return NextResponse.json(
-      { error: "Erreur serveur lors de la réservation." },
-      { status: 500 }
-    );
-  }
+function reply(body: object, status = 200) { return NextResponse.json(body, { status, headers: { "Cache-Control": "no-store" } }); }
+function session(req: NextRequest) { const s = req.cookies.get(COOKIE)?.value; return s && /^[a-f0-9]{64}$/.test(s) ? s : null; }
+function sameOrigin(req: NextRequest) { return req.headers.get("origin") === new URL(req.url).origin && (req.headers.get("content-type") || "").split(";")[0] === "application/json"; }
+export async function GET(req: NextRequest) {
+  const wineId = req.nextUrl.searchParams.get("wineId");
+  if (!uuid(wineId)) return reply({ error: "Vin invalide" }, 400);
+  try { const {data,error} = await db().rpc("tww_available_stock_v2", {p_wine_id:wineId}); if(error) throw error; return reply({availableStock:Number(data)}); } catch { return reply({error:"Stock indisponible"},503); }
 }
-
-export async function DELETE(request: Request) {
+export async function POST(req: NextRequest) {
+  if (!sameOrigin(req)) return reply({error:"RequÃªte interdite"},403);
   try {
-    const body = await request.json();
-
-    const wineId = body.wineId;
-    const sessionId = body.sessionId;
-
-    if (!sessionId) {
-      return NextResponse.json(
-        { error: "Session manquante." },
-        { status: 400 }
-      );
-    }
-
-    let query = supabase
-      .from("stock_reservations")
-      .delete()
-      .eq("session_id", sessionId);
-
-    if (wineId) {
-      query = query.eq("wine_id", wineId);
-    }
-
-    const { error } = await query;
-
-    if (error) {
-      return NextResponse.json(
-        { error: "Impossible de libérer la réservation." },
-        { status: 500 }
-      );
-    }
-
-    return NextResponse.json({
-      success: true,
-    });
-  } catch (error) {
-    return NextResponse.json(
-      { error: "Erreur serveur lors de la libération du stock." },
-      { status: 500 }
-    );
-  }
+    const body = await req.json();
+    if (!body || !uuid(body.wineId) || !Number.isSafeInteger(body.quantity) || body.quantity < 1 || body.quantity > 2147483647) return reply({error:"QuantitÃ© ou vin invalide"},400);
+    const sid = session(req) || randomBytes(32).toString("hex");
+    const {data,error} = await db().rpc("tww_reserve_stock_v2", {p_wine_id:body.wineId,p_session_id:sid,p_quantity:body.quantity});
+    if(error || !data || typeof data.ok !== "boolean") throw new Error("RÃ©servation impossible");
+    const res = reply(data, data.ok ? 200 : 409);
+    if(data.ok) res.cookies.set(COOKIE,sid,{httpOnly:true,secure:process.env.NODE_ENV === "production",sameSite:"strict",path:"/",maxAge:86400});
+    return res;
+  } catch { return reply({error:"RÃ©servation impossible"},503); }
+}
+export async function DELETE(req: NextRequest) {
+  if (!sameOrigin(req)) return reply({error:"RequÃªte interdite"},403);
+  try {
+    const body = await req.json();
+    if (!body || (body.wineId !== undefined && !uuid(body.wineId))) return reply({error:"Vin invalide"},400);
+    const sid = session(req); if(!sid) return reply({ok:true,released:0});
+    const {data,error} = await db().rpc("tww_release_stock_v2",{p_session_id:sid,p_wine_id:body.wineId ?? null});
+    if(error) throw error; return reply({ok:true,released:data});
+  } catch { return reply({error:"LibÃ©ration impossible"},503); }
 }
