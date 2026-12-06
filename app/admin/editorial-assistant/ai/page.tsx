@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { supabase } from "@/lib/supabaseClient";
+import { adminRead } from "@/lib/adminCatalogueClient";
 
 type AiSection =
   | "description"
@@ -208,11 +208,7 @@ export default function AdminEditorialAssistantAiPage() {
       setManualSaveMessage("");
 
       try {
-        const { data, error } = await supabase
-          .from("wines")
-          .select(field)
-          .eq("id", selectedWineId)
-          .maybeSingle();
+        const { data, error } = await adminRead("q9" , field, selectedWineId);
 
         if (error) {
           throw new Error(error.message);

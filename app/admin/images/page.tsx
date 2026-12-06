@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import * as XLSX from "xlsx";
-import { supabase } from "@/lib/supabaseClient";
+import { adminWrite } from "@/lib/adminCatalogueClient";
 
 type ImportRow = {
   slug: string;
@@ -56,10 +56,7 @@ export default function AdminImagesPage() {
     let errorCount = 0;
 
     for (const row of rows) {
-      const { error } = await supabase
-        .from("wines")
-        .update({ image: row.image })
-        .eq("slug", row.slug);
+      const { error } = await adminWrite("image", { slug: row.slug, image: row.image });
 
       if (error) {
         errorCount += 1;

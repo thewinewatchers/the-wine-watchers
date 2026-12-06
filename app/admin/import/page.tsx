@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { supabase } from "@/lib/supabaseClient";
+import { adminRead, adminWrite } from "@/lib/adminCatalogueClient";
 
 type CsvRow = Record<string, string>;
 
@@ -268,13 +268,8 @@ export default function AdminImportPage() {
   }, []);
 
   async function verifierAccesAdmin() {
-    const { data } = await supabase.auth.getSession();
-
-    if (!data.session) {
-      router.push("/admin/login");
-      return;
-    }
-
+    const result = await adminRead("session");
+    if (result.error) { router.push("/admin/login"); return; }
     setCheckingAuth(false);
   }
 
@@ -375,9 +370,7 @@ export default function AdminImportPage() {
 
     const winesToImport = rows.map(convertRowToSupabase);
 
-    const { error } = await supabase
-      .from("wines")
-      .upsert(winesToImport, { onConflict: "slug" });
+    const { error } = await adminWrite("import", winesToImport);
 
     if (error) {
       setErrorMessage(`Erreur Supabase : ${error.message}`);

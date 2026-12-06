@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { supabase } from "@/lib/supabaseClient";
+import { adminRead } from "@/lib/adminCatalogueClient";
 
 type Wine = {
   id: string;
@@ -436,12 +436,7 @@ export default function AdminSeoPage() {
     setLoading(true);
     setErrorMessage("");
 
-    const { data, error } = await supabase
-      .from("wines")
-      .select(
-        "id, slug, name, producer, region, appellation, country, image, price, stock, seo_title, seo_description, description, story, tasting_notes, hidden_from_site"
-      )
-      .order("name", { ascending: true });
+    const { data, error } = await adminRead("q14");
 
     if (error) {
       console.error("Erreur SEO dashboard :", error);

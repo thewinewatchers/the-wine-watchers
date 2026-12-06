@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
-import { supabase } from "@/lib/supabaseClient";
+import { adminRead } from "@/lib/adminCatalogueClient";
 import ImageGalleryEditor from "@/app/components/ImageGalleryEditor";
 
 type WineForm = {
@@ -384,11 +384,7 @@ export default function AdminEditWinePage() {
       setLoading(true);
       setErrorMessage("");
 
-      const { data, error } = await supabase
-        .from("wines")
-        .select("*")
-        .eq("id", wineId)
-        .maybeSingle();
+      const { data, error } = await adminRead("q6" , wineId);
 
       if (error) {
         setErrorMessage("Impossible de charger ce vin.");
@@ -443,16 +439,8 @@ export default function AdminEditWinePage() {
         { data: producerData, error: producerError },
         { data: appellationData, error: appellationError },
       ] = await Promise.all([
-        supabase
-          .from("producers")
-          .select("name")
-          .eq("active", true)
-          .order("name", { ascending: true }),
-        supabase
-          .from("appellations")
-          .select("name")
-          .eq("active", true)
-          .order("name", { ascending: true }),
+        adminRead("q7"),
+        adminRead("q8"),
       ]);
 
       if (producerError || appellationError) {
@@ -463,7 +451,7 @@ export default function AdminEditWinePage() {
 
       const dynamicProducerOptions = Array.from(
         new Set(
-          (producerData || [])
+          ((producerData || []) as { name: string | null }[])
             .map((item) => String(item.name || "").trim())
             .filter(Boolean)
         )
@@ -471,7 +459,7 @@ export default function AdminEditWinePage() {
 
       const dynamicAppellationOptions = Array.from(
         new Set(
-          (appellationData || [])
+          ((appellationData || []) as { name: string | null }[])
             .map((item) => String(item.name || "").trim())
             .filter(Boolean)
         )

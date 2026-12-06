@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { supabase } from "@/lib/supabaseClient";
+import { adminRead } from "@/lib/adminCatalogueClient";
 
 type AppellationReference = {
   id: string;
@@ -70,13 +70,8 @@ export default function AdminAppellationsPage() {
       { data: appellationData, error: appellationError },
       { data: wineData, error: wineError },
     ] = await Promise.all([
-      supabase
-        .from("appellations")
-        .select("id, name, region, category, active, created_at")
-        .order("name", { ascending: true }),
-      supabase
-        .from("wines")
-        .select("appellation"),
+      adminRead("q0"),
+      adminRead("q1"),
     ]);
 
     if (appellationError || wineError) {

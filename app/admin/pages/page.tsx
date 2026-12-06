@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { supabase } from "@/lib/supabaseClient";
+import { adminRead } from "@/lib/adminCatalogueClient";
 
 type SitePage = {
   id: string;
@@ -39,10 +39,7 @@ export default function AdminPagesPage() {
       setLoading(true);
       setErrorMessage("");
 
-      const { data, error } = await supabase
-        .from("site_pages")
-        .select("id, slug, name, page_title, is_active, updated_at")
-        .order("name", { ascending: true });
+      const { data, error } = await adminRead("q11");
 
       if (error) {
         setErrorMessage(

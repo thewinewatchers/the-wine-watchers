@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { supabase } from "@/lib/supabaseClient";
+import { adminRead } from "@/lib/adminCatalogueClient";
 
 type ProducerReference = {
   id: string;
@@ -70,13 +70,8 @@ export default function AdminProducteursPage() {
       { data: producerData, error: producerError },
       { data: wineData, error: wineError },
     ] = await Promise.all([
-      supabase
-        .from("producers")
-        .select("id, name, region, category, active, created_at")
-        .order("name", { ascending: true }),
-      supabase
-        .from("wines")
-        .select("producer"),
+      adminRead("q12"),
+      adminRead("q13"),
     ]);
 
     if (producerError || wineError) {

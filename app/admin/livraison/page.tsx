@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { supabase } from "@/lib/supabaseClient";
+import { adminRead } from "@/lib/adminCatalogueClient";
 
 type ShippingRate = {
   id: string;
@@ -31,11 +31,7 @@ export default function AdminLivraisonPage() {
       setLoading(true);
       setErrorMessage("");
 
-      const { data, error } = await supabase
-        .from("shipping_rates")
-        .select("*")
-        .order("country_code", { ascending: true })
-        .order("min_weight_kg", { ascending: true });
+      const { data, error } = await adminRead("q10");
 
       if (error) {
         setErrorMessage(error.message);

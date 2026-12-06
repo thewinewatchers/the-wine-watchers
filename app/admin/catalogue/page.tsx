@@ -3,7 +3,7 @@
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { supabase } from "@/lib/supabaseClient";
+import { adminRead } from "@/lib/adminCatalogueClient";
 import ImageGalleryEditor from "../../components/ImageGalleryEditor";
 
 type Wine = {
@@ -348,12 +348,7 @@ function AdminCatalogueContent() {
     setLoading(true);
     setErrorMessage("");
 
-    const { data, error } = await supabase
-      .from("wines")
-      .select(
-        "id, slug, name, producer, region, appellation, category, vintage, price, compare_at_price, image, bottle_size, packaging, weight_kg, hidden_from_site, created_at"
-      )
-      .order("created_at", { ascending: false });
+    const { data, error } = await adminRead("q2");
 
     if (error) {
       console.error("Erreur chargement vins :", error);
@@ -371,16 +366,8 @@ function AdminCatalogueContent() {
       { data: producerData, error: producerError },
       { data: appellationData, error: appellationError },
     ] = await Promise.all([
-      supabase
-        .from("producers")
-        .select("name")
-        .eq("active", true)
-        .order("name", { ascending: true }),
-      supabase
-        .from("appellations")
-        .select("name")
-        .eq("active", true)
-        .order("name", { ascending: true }),
+      adminRead("q3"),
+      adminRead("q4"),
     ]);
 
     if (producerError || appellationError) {
@@ -397,7 +384,7 @@ function AdminCatalogueContent() {
     setProducerOptions(
       Array.from(
         new Set(
-          (producerData || [])
+          ((producerData || []) as { name: string | null }[])
             .map((item) => String(item.name || "").trim())
             .filter(Boolean)
         )
@@ -407,7 +394,7 @@ function AdminCatalogueContent() {
     setAppellationOptions(
       Array.from(
         new Set(
-          (appellationData || [])
+          ((appellationData || []) as { name: string | null }[])
             .map((item) => String(item.name || "").trim())
             .filter(Boolean)
         )
@@ -487,11 +474,7 @@ function AdminCatalogueContent() {
       let offset = 0;
 
       while (true) {
-        const { data, error } = await supabase
-          .from("wines")
-          .select("*")
-          .order("id", { ascending: true })
-          .range(offset, offset + batchSize - 1);
+        const { data, error } = await adminRead("q5" , offset, batchSize);
 
         if (error) {
           throw new Error(error.message);
