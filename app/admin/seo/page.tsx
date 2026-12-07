@@ -97,10 +97,12 @@ function StatCard({
   label,
   value,
   tone = "neutral",
+  onClick,
 }: {
   label: string;
   value: number | string;
   tone?: Tone;
+  onClick?: () => void;
 }) {
   const toneClass =
     tone === "good"
@@ -110,6 +112,16 @@ function StatCard({
       : tone === "danger"
       ? "border-red-200 bg-red-50 text-red-900"
       : "border-[#e6dcc8] bg-white text-black";
+
+  if (onClick) {
+    return (
+      <button type="button" onClick={onClick} className={`rounded-3xl border p-6 text-left shadow-sm transition hover:shadow-md focus-visible:ring-2 focus-visible:ring-[#8a6a2f] ${toneClass}`}>
+        <p className="text-sm uppercase tracking-[0.22em] opacity-70">{label}</p>
+        <p className="mt-3 text-4xl font-serif">{value}</p>
+        <span className="mt-3 block text-xs underline">Consulter →</span>
+      </button>
+    );
+  }
 
   return (
     <div className={`rounded-3xl border p-6 shadow-sm ${toneClass}`}>
@@ -424,6 +436,12 @@ function getWineSeoAnalysis(wine: Wine): WineSeoAnalysis {
 }
 
 export default function AdminSeoPage() {
+  const [selection, setSelection] = useState<{ label: string; wines: Wine[]; group?: "producer" | "appellation" | "region" | "country" } | null>(null);
+  const [listSearch, setListSearch] = useState("");
+  function openList(label: string, wines: Wine[], group?: "producer" | "appellation" | "region" | "country") {
+    setListSearch("");
+    setSelection({ label, wines, group });
+  }
   const [wines, setWines] = useState<Wine[]>([]);
   const [loading, setLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState("");
@@ -605,7 +623,7 @@ export default function AdminSeoPage() {
       score,
     }));
 
-    const weakWines = scoredWines.filter((item) => item.score < 80).slice(0, 20);
+    const weakWines = scoredWines.filter((item) => item.score < 80);
 
     const issueLists: SeoList[] = [
       {
@@ -795,6 +813,27 @@ export default function AdminSeoPage() {
     });
   }, [seo.detailedAnalyses, assistantSearch, assistantFilter]);
 
+  const selectedGroups = useMemo(() => {
+    const groups = new Map<string, Wine[]>();
+    if (!selection) return [];
+    for (const wine of selection.wines) {
+      const group = selection.group ? String(wine[selection.group] || "").trim() : selection.label;
+      const search = [group, wine.name, wine.producer, wine.appellation, wine.region, wine.country, wine.slug].join(" ").toLocaleLowerCase("fr");
+      if (!search.includes(listSearch.trim().toLocaleLowerCase("fr"))) continue;
+      const items = groups.get(group) || [];
+      items.push(wine);
+      groups.set(group, items);
+    }
+    return Array.from(groups.entries()).sort(([a], [b]) => a.localeCompare(b, "fr"));
+  }, [selection, listSearch]);
+
+  useEffect(() => {
+    if (!selection) return;
+    const close = (event: KeyboardEvent) => { if (event.key === "Escape") setSelection(null); };
+    window.addEventListener("keydown", close);
+    return () => window.removeEventListener("keydown", close);
+  }, [selection]);
+
   return (
     <main className="min-h-screen bg-[#f8f3ea] px-6 py-12 text-[#1f1a17]">
       <div className="mx-auto max-w-7xl">
@@ -834,12 +873,12 @@ export default function AdminSeoPage() {
         ) : (
           <>
             <section className="mt-10 grid gap-5 md:grid-cols-2 xl:grid-cols-4">
-              <StatCard label="Vins en ligne" value={seo.visibleWines.length} />
-              <StatCard label="Vins masqués" value={seo.hiddenWines.length} />
-              <StatCard label="Producteurs" value={seo.producers} />
-              <StatCard label="Appellations" value={seo.appellations} />
-              <StatCard label="Régions" value={seo.regions} />
-              <StatCard label="Pays" value={seo.countries} />
+              <StatCard label="Vins en ligne" onClick={() => openList("Vins en ligne", seo.visibleWines)} value={seo.visibleWines.length} />
+              <StatCard label="Vins masqués" onClick={() => openList("Vins masqués", seo.hiddenWines)} value={seo.hiddenWines.length} />
+              <StatCard label="Producteurs" onClick={() => openList("Producteurs", seo.visibleWines.filter(wine => !isEmpty(wine.producer)), "producer")} value={seo.producers} />
+              <StatCard label="Appellations" onClick={() => openList("Appellations", seo.visibleWines.filter(wine => !isEmpty(wine.appellation)), "appellation")} value={seo.appellations} />
+              <StatCard label="Régions" onClick={() => openList("Régions", seo.visibleWines.filter(wine => !isEmpty(wine.region)), "region")} value={seo.regions} />
+              <StatCard label="Pays" onClick={() => openList("Pays", seo.visibleWines.filter(wine => !isEmpty(wine.country)), "country")} value={seo.countries} />
               <StatCard
                 label="Slugs dupliqués"
                 value={seo.duplicatedSlugs.length}
@@ -888,7 +927,7 @@ export default function AdminSeoPage() {
 
                 <div className="mt-6 grid gap-4 md:grid-cols-2">
                   <StatCard
-                    label="Sans slug"
+                    label="Sans slug" onClick={() => openList("Sans slug", seo.withoutSlug)}
                     value={seo.withoutSlug.length}
                     tone={seo.withoutSlug.length === 0 ? "good" : "danger"}
                   />
@@ -900,26 +939,26 @@ export default function AdminSeoPage() {
                     }
                   />
                   <StatCard
-                    label="Sans image"
+                    label="Sans image" onClick={() => openList("Sans image", seo.withoutImage)}
                     value={seo.withoutImage.length}
                     tone={seo.withoutImage.length === 0 ? "good" : "danger"}
                   />
                   <StatCard
-                    label="Sans description"
+                    label="Sans description" onClick={() => openList("Sans description", seo.withoutDescription)}
                     value={seo.withoutDescription.length}
                     tone={
                       seo.withoutDescription.length === 0 ? "good" : "danger"
                     }
                   />
                   <StatCard
-                    label="Sans SEO title"
+                    label="Sans SEO title" onClick={() => openList("Sans SEO title", seo.withoutSeoTitle)}
                     value={seo.withoutSeoTitle.length}
                     tone={
                       seo.withoutSeoTitle.length === 0 ? "good" : "warning"
                     }
                   />
                   <StatCard
-                    label="Sans meta description"
+                    label="Sans meta description" onClick={() => openList("Sans meta description", seo.withoutSeoDescription)}
                     value={seo.withoutSeoDescription.length}
                     tone={
                       seo.withoutSeoDescription.length === 0
@@ -997,34 +1036,34 @@ export default function AdminSeoPage() {
 
               <div className="mt-6 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
                 <StatCard
-                  label="Sans prix"
+                  label="Sans prix" onClick={() => openList("Sans prix", seo.withoutPrice)}
                   value={seo.withoutPrice.length}
                   tone={seo.withoutPrice.length === 0 ? "good" : "danger"}
                 />
                 <StatCard
-                  label="Sans stock"
+                  label="Sans stock" onClick={() => openList("Sans stock", seo.withoutStock)}
                   value={seo.withoutStock.length}
                   tone={seo.withoutStock.length === 0 ? "good" : "warning"}
                 />
                 <StatCard
-                  label="Sans appellation"
+                  label="Sans appellation" onClick={() => openList("Sans appellation", seo.withoutAppellation)}
                   value={seo.withoutAppellation.length}
                   tone={
                     seo.withoutAppellation.length === 0 ? "good" : "warning"
                   }
                 />
                 <StatCard
-                  label="Sans région"
+                  label="Sans région" onClick={() => openList("Sans région", seo.withoutRegion)}
                   value={seo.withoutRegion.length}
                   tone={seo.withoutRegion.length === 0 ? "good" : "warning"}
                 />
                 <StatCard
-                  label="Sans pays"
+                  label="Sans pays" onClick={() => openList("Sans pays", seo.withoutCountry)}
                   value={seo.withoutCountry.length}
                   tone={seo.withoutCountry.length === 0 ? "good" : "warning"}
                 />
                 <StatCard
-                  label="Contenus dupliqués"
+                  label="Contenus dupliqués" onClick={() => openList("Contenus dupliqués", seo.duplicatedContentWines)}
                   value={seo.duplicatedContentWines.length}
                   tone={
                     seo.duplicatedContentWines.length === 0
@@ -1033,7 +1072,7 @@ export default function AdminSeoPage() {
                   }
                 />
                 <StatCard
-                  label="Fiches < 80/100"
+                  label="Fiches < 80/100" onClick={() => openList("Fiches sous 80/100", seo.weakWines.map(item => item.wine))}
                   value={seo.weakWines.length}
                   tone={seo.weakWines.length === 0 ? "good" : "warning"}
                 />
@@ -1273,6 +1312,40 @@ export default function AdminSeoPage() {
               </div>
             </section>
           </>
+        )}
+        {selection && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+            <section role="dialog" aria-modal="true" aria-label={selection.label} className="flex max-h-[90vh] w-full max-w-5xl flex-col rounded-3xl bg-[#f8f3ea] p-6 shadow-xl">
+              <div className="flex items-start justify-between gap-4">
+                <div>
+                  <h2 className="font-serif text-2xl">{selection.label}</h2>
+                  <p className="mt-1 text-sm text-neutral-600">{selection.wines.length} fiche(s) concernée(s)</p>
+                </div>
+                <button type="button" onClick={() => setSelection(null)} className="rounded-full bg-black px-4 py-2 text-sm text-white">Fermer</button>
+              </div>
+              <input autoFocus type="search" value={listSearch} onChange={event => setListSearch(event.target.value)} placeholder="Rechercher dans cette liste..." className="my-4 rounded-xl border border-neutral-300 bg-white px-4 py-3 text-sm" />
+              <p className="mb-3 text-xs text-neutral-600">Les fiches s’ouvrent dans un nouvel onglet pour conserver cette liste et ses filtres.</p>
+              <div className="min-h-0 overflow-y-auto space-y-3">
+                {selectedGroups.length === 0 && <p className="p-4 text-sm">Aucune fiche correspondante.</p>}
+                {selectedGroups.map(([group, items]) => (
+                  <div key={group} className="rounded-2xl border border-[#e6dcc8] bg-white p-4">
+                    {selection.group && <h3 className="mb-3 font-serif text-lg">{group} ({items.length})</h3>}
+                    {items.map(wine => (
+                      <div key={wine.id} className="flex flex-wrap items-center justify-between gap-3 border-b border-[#eee2cf] py-3 last:border-b-0">
+                        <div className="min-w-0">
+                          <p className="font-serif text-lg">{wine.name || "Vin sans nom"}</p>
+                          <p className="text-sm text-neutral-600">{[wine.producer, wine.appellation, wine.region, wine.country].filter(Boolean).join(" · ")}</p>
+                          <p className="text-xs text-neutral-600">Stock : {wine.stock ?? "Non renseigné"} · {wine.hidden_from_site ? "Masqué" : "En ligne"}</p>
+                        </div>
+                        <Link href={`/admin/catalogue/${wine.id}`} target="_blank" rel="noopener noreferrer" className="rounded-full bg-black px-4 py-2 text-xs font-semibold uppercase text-white">Modifier</Link>
+                      </div>
+                    ))}
+                  </div>
+                ))}
+              </div>
+              <button type="button" onClick={() => { setSelection(null); void loadSeoData(); }} className="mt-4 self-end rounded-full border border-[#8a6a2f] px-4 py-2 text-sm">Fermer et actualiser les données</button>
+            </section>
+          </div>
         )}
       </div>
     </main>
