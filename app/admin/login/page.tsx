@@ -38,7 +38,32 @@ export default function AdminLoginPage() {
         return;
       }
 
-      window.location.replace("/admin");
+      const next = new URLSearchParams(
+        window.location.search
+      ).get("next");
+
+      let destination = "/admin";
+
+      if (next && next.startsWith("/admin/")) {
+        try {
+          const target = new URL(
+            next,
+            window.location.origin
+          );
+
+          if (
+            target.origin === window.location.origin &&
+            target.pathname.startsWith("/admin/") &&
+            target.pathname !== "/admin/login"
+          ) {
+            destination = target.pathname + target.search;
+          }
+        } catch {
+          destination = "/admin";
+        }
+      }
+
+      window.location.replace(destination);
     } catch {
       setError(
         "Connexion impossible. Veuillez réessayer."

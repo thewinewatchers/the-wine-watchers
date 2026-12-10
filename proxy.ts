@@ -64,6 +64,10 @@ export default async function proxy(request: NextRequest) {
       const url = request.nextUrl.clone();
       url.pathname = "/admin/login";
       url.search = "";
+      url.searchParams.set(
+        "next",
+        request.nextUrl.pathname + request.nextUrl.search
+      );
 
       const response = NextResponse.redirect(url);
       response.headers.set("Cache-Control", "no-store");
