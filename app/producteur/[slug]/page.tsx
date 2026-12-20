@@ -3,6 +3,7 @@ import Image from "next/image";
 import { notFound, permanentRedirect } from "next/navigation";
 import { supabase } from "@/lib/supabaseClient";
 import { PRODUCER_EDITORIAL_LIBRARY } from "@/lib/producer-editorial";
+import { groupWinesByAppellation } from "@/lib/catalogueSort";
 
 type Wine = {
   id: string;
@@ -316,10 +317,6 @@ function getAppellationUrl(
   return "/appellation/" + appellationSlug;
 }
 
-function escapeRegExp(value: string) {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
-
 function resolveProducer(producers: string[], requestedSlug: string) {
   const exactProducer = producers.find(
     (name) => slugify(name) === requestedSlug
@@ -379,105 +376,6 @@ function wineBelongsToProducerPage(
   }
 
   return wine.producer === producer;
-}
-
-function getWineGroupTitle(wine: Wine) {
-  const originalName = String(wine.name || "Vin sans nom").trim();
-  const producerName = String(wine.producer || "").trim();
-  const vintage = String(wine.vintage || "").trim();
-
-  const producerSlug = slugify(producerName);
-  const wineNameSlug = slugify(originalName);
-  const wineSlug = slugify(String(wine.slug || ""));
-
-  if (producerSlug.includes("romanee-conti")) {
-    const drcTitle = originalName
-      .replace(/\s+(?:19|20)\d{2}(?:\s+DRC)?$/i, "")
-      .replace(/\s+DRC$/i, "")
-      .replace(/\s+/g, " ")
-      .trim();
-
-    return drcTitle || originalName;
-  }
-
-  if (
-    producerSlug.includes("opus-one") ||
-    wineNameSlug.startsWith("opus-one")
-  ) {
-    return "Opus One";
-  }
-
-  if (
-    producerSlug.includes("tenuta-san-guido") ||
-    wineNameSlug.includes("sassicaia")
-  ) {
-    return "Tenuta San Guido";
-  }
-
-  if (
-    producerSlug.includes("dominio-de-pingus") ||
-    producerSlug.includes("dominio-pingus") ||
-    wineNameSlug.includes("pingus") ||
-    wineNameSlug === "psi" ||
-    wineNameSlug.startsWith("psi-") ||
-    wineSlug === "psi" ||
-    wineSlug.startsWith("psi-")
-  ) {
-    const searchableWineData = slugify(
-      [
-        wine.name,
-        wine.slug,
-        wine.image,
-        wine.appellation,
-        wine.region,
-        wine.category,
-      ]
-        .filter(Boolean)
-        .join(" ")
-    );
-
-    const isPsi =
-      wineNameSlug === "psi" ||
-      wineNameSlug.startsWith("psi-") ||
-      wineSlug === "psi" ||
-      wineSlug.startsWith("psi-") ||
-      searchableWineData === "psi" ||
-      searchableWineData.startsWith("psi-") ||
-      searchableWineData.includes("-psi-") ||
-      searchableWineData.endsWith("-psi");
-
-    if (isPsi) return "PSI";
-
-    const isFlorDePingus =
-      searchableWineData.includes("flor-de-pingus") ||
-      searchableWineData.startsWith("flor-") ||
-      searchableWineData.includes("-flor-");
-
-    if (isFlorDePingus) return "Flor de Pingus";
-
-    return "Pingus";
-  }
-
-  if (vintage) {
-    const titleBeforeVintage = originalName
-      .replace(
-        new RegExp(
-          "\\s+" + escapeRegExp(vintage) + "(?:\\s*[–—-]\\s*.*)?$",
-          "i"
-        ),
-        ""
-      )
-      .trim();
-
-    if (titleBeforeVintage) return titleBeforeVintage;
-  }
-
-  const titleWithoutYear = originalName
-    .replace(/\s+(?:19|20)\d{2}(?:\s*[–—-]\s*.*)?$/i, "")
-    .replace(/\s+/g, " ")
-    .trim();
-
-  return titleWithoutYear || originalName;
 }
 
 export async function generateMetadata({ params }: PageProps) {
@@ -621,40 +519,8 @@ export default async function ProducteurPage({ params }: PageProps) {
     )
   ) as string[];
 
-  const wineGroupMap = visibleWines.reduce<Map<string, WineGroup>>(
-    (map, wine) => {
-      const title = getWineGroupTitle(wine);
-      const key = slugify(title);
-
-      if (!map.has(key)) {
-        map.set(key, {
-          title,
-          wines: [],
-        });
-      }
-
-      map.get(key)!.wines.push(wine);
-      return map;
-    },
-    new Map<string, WineGroup>()
-  );
-
-  const wineGroups: WineGroup[] = Array.from(wineGroupMap.values())
-    .sort((a, b) => a.title.localeCompare(b.title, "fr"))
-    .map((group): WineGroup => ({
-      ...group,
-      wines: [...group.wines].sort((a, b) => {
-        const vintageA = Number(a.vintage || 0);
-        const vintageB = Number(b.vintage || 0);
-
-        if (vintageA !== vintageB) return vintageB - vintageA;
-
-        return String(a.name || "").localeCompare(
-          String(b.name || ""),
-          "fr"
-        );
-      }),
-    }));
+  const wineGroups: WineGroup[] = groupWinesByAppellation(visibleWines);
+  const orderedWines = wineGroups.flatMap((group) => group.wines);
 
   const editorialContent = PRODUCER_EDITORIAL_LIBRARY[slug];
 
@@ -677,7 +543,7 @@ export default async function ProducteurPage({ params }: PageProps) {
       `Sélection de vins disponibles de ${producer} chez The Wine Watchers.`,
     url: `${SITE_URL}/producteur/${slug}`,
     numberOfItems: visibleWines.length,
-    itemListElement: visibleWines.map((wine, index) => ({
+    itemListElement: orderedWines.map((wine, index) => ({
       "@type": "ListItem",
       position: index + 1,
       url: getAbsoluteWineUrl(wine),

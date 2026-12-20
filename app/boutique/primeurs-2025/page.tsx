@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { createClient } from "@supabase/supabase-js";
 import BoutiqueClient from "../BoutiqueClient";
+import { compareCatalogueWines } from "@/lib/catalogueSort";
 
 const SITE_URL = "https://www.thewinewatchers.com";
 
@@ -56,6 +57,9 @@ type PrimeurWine = {
   id: string | number;
   slug: string | null;
   name: string | null;
+  producer: string | null;
+  appellation: string | null;
+  vintage: string | number | null;
   category: string | null;
   hidden_from_site: boolean | null;
 };
@@ -91,7 +95,7 @@ async function getPrimeurs2025(): Promise<PrimeurWine[]> {
     for (let start = 0; ; start += pageSize) {
       const { data, error } = await supabase
         .from("wines")
-        .select("id,slug,name,category,hidden_from_site")
+        .select("id,slug,name,producer,appellation,vintage,category,hidden_from_site")
         .order("id", { ascending: true })
         .range(start, start + pageSize - 1);
 
@@ -131,9 +135,7 @@ async function getPrimeurs2025(): Promise<PrimeurWine[]> {
       }
     }
 
-    return Array.from(unique.values()).sort((a, b) =>
-      String(a.name).localeCompare(String(b.name), "fr")
-    );
+    return Array.from(unique.values()).sort(compareCatalogueWines);
   } catch (error) {
     console.error("Erreur Supabase Primeurs 2025 :", error);
     return [];

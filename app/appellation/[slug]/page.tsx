@@ -2,6 +2,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { notFound, permanentRedirect } from "next/navigation";
 import { supabase } from "@/lib/supabaseClient";
+import { compareCatalogueWines, groupWinesByProducerAndAppellation } from "@/lib/catalogueSort";
 
 const SITE_URL = "https://www.thewinewatchers.com";
 
@@ -1383,65 +1384,6 @@ function formatPrice(price?: string | number | null) {
   );
 }
 
-function getWineGroupTitle(wine: AppellationWine) {
-  const name = String(wine.name || "Vin sans nom").trim();
-  const vintage = String(wine.vintage || "").trim();
-  const appellationSlug = slugify(wine.appellation || "");
-  const producerSlug = slugify(wine.producer || "");
-
-  if (producerSlug.includes("romanee-conti")) {
-    const drcTitle = name
-      .replace(/\s+(?:19|20)\d{2}(?:\s+DRC)?$/i, "")
-      .replace(/\s+DRC$/i, "")
-      .replace(/\s+/g, " ")
-      .trim();
-
-    return drcTitle || name;
-  }
-
-  if (
-    appellationSlug === "bolgheri" ||
-    appellationSlug === "bolgheri-doc" ||
-    appellationSlug === "bolgheri-superiore"
-  ) {
-    return "Vins de Bolgheri";
-  }
-
-  if (
-    appellationSlug === "castille-et-leon" ||
-    appellationSlug === "castilla-y-leon" ||
-    appellationSlug === "castilla-y-leon-vt"
-  ) {
-    return "Vins de Castille et León";
-  }
-
-  if (
-    appellationSlug === "ribera-del-duero" ||
-    appellationSlug === "ribera-del-duero-do"
-  ) {
-    return "Vins de Ribera del Duero";
-  }
-
-  if (
-    appellationSlug === "napa-valley" ||
-    appellationSlug === "napa-valley-ava" ||
-    appellationSlug === "oakville" ||
-    appellationSlug === "oakville-ava" ||
-    appellationSlug === "rutherford" ||
-    appellationSlug === "rutherford-ava" ||
-    appellationSlug === "yountville" ||
-    appellationSlug === "yountville-ava"
-  ) {
-    return "Vins de Napa Valley";
-  }
-
-  if (!vintage) return name;
-
-  return name
-    .replace(new RegExp(`\\s*[–—-]?\\s*${vintage}\\s*$`), "")
-    .trim();
-}
-
 const appellationEditorial: Record<string, { terroir: string; opinion: string; links: { href: string; label: string }[]; source: string; sourceLabel?: string }> = {
   "oakville": {
     terroir: "Les terrains alluviaux de la vallée et les sols des coteaux offrent des conditions différentes de maturation. Robert Mondavi Winery et Screaming Eagle comptent parmi les propriétés emblématiques du secteur. Opus One y est implanté, mais ses vins sont commercialisés sous l’appellation Napa Valley.",
@@ -1751,108 +1693,13 @@ export default async function AppellationPage({
     if (rows.length < pageSize) break;
   }
 
-  const visibleWines = Array.from(wineMap.values()).sort((a, b) => {
-    const producerComparison = String(a.producer || "").localeCompare(
-      String(b.producer || ""),
-      "fr"
-    );
-
-    if (producerComparison !== 0) return producerComparison;
-
-    const nameComparison = String(a.name || "").localeCompare(
-      String(b.name || ""),
-      "fr"
-    );
-
-    if (nameComparison !== 0) return nameComparison;
-
-    return Number(b.vintage || 0) - Number(a.vintage || 0);
-  });
+  const visibleWines = Array.from(wineMap.values()).sort(compareCatalogueWines);
 
   const producers = Array.from(
     new Set(visibleWines.map((wine) => wine.producer).filter(Boolean))
   ) as string[];
 
-  const producerGroups = Array.from(
-    visibleWines.reduce(
-      (
-        map,
-        wine
-      ): Map<
-        string,
-        {
-          title: string;
-          wineMap: Map<string, { title: string; wines: AppellationWine[] }>;
-        }
-      > => {
-        const producerTitle =
-          String(wine.producer || "").trim() || "Producteur non précisé";
-        const producerKey = slugify(producerTitle);
-
-        const wineTitle =
-          slug === "napa-valley" || slug === "napa-valley-ava"
-            ? "Vins de Napa Valley"
-            : slug === "cote-rotie"
-              ? "Vins de Côte-Rôtie"
-              : getWineGroupTitle(wine);
-
-        const wineKey = slugify(wineTitle);
-
-        if (!map.has(producerKey)) {
-          map.set(producerKey, {
-            title: producerTitle,
-            wineMap: new Map<
-              string,
-              { title: string; wines: AppellationWine[] }
-            >(),
-          });
-        }
-
-        const producerGroup = map.get(producerKey)!;
-
-        if (!producerGroup.wineMap.has(wineKey)) {
-          producerGroup.wineMap.set(wineKey, {
-            title: wineTitle,
-            wines: [],
-          });
-        }
-
-        producerGroup.wineMap.get(wineKey)!.wines.push(wine);
-
-        return map;
-      },
-      new Map<
-        string,
-        {
-          title: string;
-          wineMap: Map<
-            string,
-            { title: string; wines: AppellationWine[] }
-          >;
-        }
-      >()
-    ).values()
-  )
-    .sort((a, b) => a.title.localeCompare(b.title, "fr"))
-    .map((producerGroup) => ({
-      title: producerGroup.title,
-      wineGroups: Array.from(producerGroup.wineMap.values())
-        .sort((a, b) => a.title.localeCompare(b.title, "fr"))
-        .map((wineGroup) => ({
-          ...wineGroup,
-          wines: [...wineGroup.wines].sort((a, b) => {
-            const vintageA = Number(a.vintage || 0);
-            const vintageB = Number(b.vintage || 0);
-
-            if (vintageA !== vintageB) return vintageB - vintageA;
-
-            return String(a.name || "").localeCompare(
-              String(b.name || ""),
-              "fr"
-            );
-          }),
-        })),
-    }));
+  const producerGroups = groupWinesByProducerAndAppellation(visibleWines);
 
   const itemListJsonLd = {
     "@context": "https://schema.org",
@@ -1861,7 +1708,7 @@ export default async function AppellationPage({
     description: appellation.description,
     url: `${SITE_URL}/appellation/${slug}`,
     numberOfItems: visibleWines.length,
-    itemListElement: visibleWines.map((wine, index) => ({
+    itemListElement: producerGroups.flatMap((group) => group.wineGroups.flatMap((appellation) => appellation.wines)).map((wine, index) => ({
       "@type": "ListItem",
       position: index + 1,
       url: getAbsoluteWineUrl(wine),
@@ -2071,7 +1918,7 @@ export default async function AppellationPage({
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                             <p className="text-[9px] font-semibold uppercase tracking-[0.22em] text-[#8a6a2f]">
-                              Vin
+                              Appellation
                             </p>
 
                             <h4 className="font-serif text-xl leading-tight text-[#24110d]">
@@ -2080,7 +1927,7 @@ export default async function AppellationPage({
                           </div>
 
                           <p className="text-xs text-[#7d6b5e]">
-                            {wineGroup.wines.length} millésime
+                            {wineGroup.wines.length} référence
                             {wineGroup.wines.length > 1 ? "s" : ""}
                           </p>
                         </div>

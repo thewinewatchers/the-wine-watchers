@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import BoutiqueClient from "../BoutiqueClient";
+import { compareCatalogueWines } from "@/lib/catalogueSort";
 
 const SITE_URL = "https://www.thewinewatchers.com";
 
@@ -282,6 +283,8 @@ type CategoryWineLink = {
   id: string;
   slug: string | null;
   name: string | null;
+  producer: string | null;
+  appellation: string | null;
   category: string | null;
   vintage: string | number | null;
   packaging: string | null;
@@ -313,7 +316,7 @@ async function getCategoryWineLinks(slug: CategoryKey): Promise<CategoryWineLink
   try {
     for (let start = 0; ; start += pageSize) {
       const response = await fetch(
-        `${url}/rest/v1/wines?select=id,slug,name,category,vintage,packaging,bottle_size&or=(hidden_from_site.eq.false,hidden_from_site.is.null)&order=id.asc&offset=${start}&limit=${pageSize}`,
+        `${url}/rest/v1/wines?select=id,slug,name,producer,appellation,category,vintage,packaging,bottle_size&or=(hidden_from_site.eq.false,hidden_from_site.is.null)&order=id.asc&offset=${start}&limit=${pageSize}`,
         {
           headers: { apikey: key, Authorization: `Bearer ${key}` },
           cache: "no-store",
@@ -329,10 +332,7 @@ async function getCategoryWineLinks(slug: CategoryKey): Promise<CategoryWineLink
       }
       if (batch.length < pageSize) break;
     }
-    return Array.from(unique.values()).sort((a, b) =>
-      String(a.name).localeCompare(String(b.name), "fr") ||
-      Number(b.vintage || 0) - Number(a.vintage || 0)
-    );
+    return Array.from(unique.values()).sort(compareCatalogueWines);
   } catch (error) {
     console.error("Erreur de lecture des liens catalogue :", error);
     return [];

@@ -1,9 +1,10 @@
 "use client";
 
-import { Suspense, useEffect, useMemo, useState } from "react";
+import { Fragment, Suspense, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { adminRead } from "@/lib/adminCatalogueClient";
+import { compareCatalogueWines, sameCatalogueAppellation, sameCatalogueProducer } from "@/lib/catalogueSort";
 import ImageGalleryEditor from "../../components/ImageGalleryEditor";
 
 type Wine = {
@@ -437,7 +438,7 @@ function AdminCatalogueContent() {
         .join(" ")
         .toLocaleLowerCase("fr")
         .includes(search);
-    });
+    }).sort(compareCatalogueWines);
   }, [wines, searchWine, selectedCategory]);
 
   const [producerOptions, setProducerOptions] = useState<string[]>([]);
@@ -1171,7 +1172,10 @@ function AdminCatalogueContent() {
               </p>
             ) : (
               <div className="mt-5 max-h-[900px] space-y-4 overflow-y-auto pr-2">
-                {filteredAdminWines.map((wine) => {
+                {filteredAdminWines.map((wine, index) => {
+                  const previous = filteredAdminWines[index - 1];
+                  const newProducer = !previous || !sameCatalogueProducer(previous, wine);
+                  const newAppellation = newProducer || !previous || !sameCatalogueAppellation(previous, wine);
                   const isHidden = Boolean(wine.hidden_from_site);
                   const discountInfo = getDiscountInfo(
                     wine.price,
@@ -1179,8 +1183,18 @@ function AdminCatalogueContent() {
                   );
 
                   return (
+                    <Fragment key={wine.id}>
+                      {newProducer && (
+                        <h3 className="mt-5 rounded-xl bg-[#24110d] px-4 py-2 font-serif text-lg text-[#d8b56d]">
+                          {wine.producer || "Producteur non précisé"}
+                        </h3>
+                      )}
+                      {newAppellation && (
+                        <h4 className="rounded-lg border border-[#e6dcc8] bg-[#fffaf3] px-4 py-2 text-sm font-medium text-neutral-700">
+                          {wine.appellation || "Appellation non précisée"}
+                        </h4>
+                      )}
                     <div
-                      key={wine.id}
                       className={`rounded-2xl border p-4 ${
                         isHidden
                           ? "border-orange-300 bg-orange-50"
@@ -1318,6 +1332,7 @@ function AdminCatalogueContent() {
                         </div>
                       </div>
                     </div>
+                    </Fragment>
                   );
                 })}
               </div>

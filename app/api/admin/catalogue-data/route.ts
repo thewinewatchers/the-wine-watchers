@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { ADMIN_COOKIE_NAME, verifyAdminSession } from "@/lib/adminAuth";
+import { compareCatalogueWines } from "@/lib/catalogueSort";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 const reply = (body: object, status = 200) => NextResponse.json(body,{status,headers:{"Cache-Control":"no-store"}});
@@ -22,10 +23,19 @@ export async function POST(req: NextRequest) {
  const {data,error} = await query;
  if(error) throw error; return reply({data}); }
  case "q2": {
- const query = db.from("wines").select("id, slug, name, producer, region, appellation, category, vintage, price, compare_at_price, image, bottle_size, packaging, weight_kg, hidden_from_site, created_at");
- query.order("created_at",{ascending:false});
- const {data,error} = await query;
- if(error) throw error; return reply({data}); }
+ const pageSize = 500;
+ const allWines = [];
+ for (let offset = 0; ; offset += pageSize) {
+   const {data,error} = await db.from("wines")
+     .select("id, slug, name, producer, region, appellation, category, vintage, price, compare_at_price, image, bottle_size, packaging, weight_kg, hidden_from_site, created_at")
+     .order("id",{ascending:true})
+     .range(offset,offset+pageSize-1);
+   if(error) throw error;
+   const batch = data ?? [];
+   allWines.push(...batch);
+   if(batch.length < pageSize) break;
+ }
+ return reply({data:allWines.sort(compareCatalogueWines)}); }
  case "q3": {
  const query = db.from("producers").select("name");
  query.eq("active",true);

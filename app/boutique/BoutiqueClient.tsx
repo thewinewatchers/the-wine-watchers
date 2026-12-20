@@ -7,6 +7,7 @@ import { useSearchParams } from "next/navigation";
 import { supabase } from "@/lib/supabaseClient";
 import EditorialBlock from "@/app/components/EditorialBlock";
 import { APPELLATION_EDITORIAL } from "@/lib/editorial/appellations";
+import { compareCatalogueWines, paginateCatalogueWines } from "@/lib/catalogueSort";
 
 type Wine = {
   id: string;
@@ -45,18 +46,6 @@ type BoutiqueClientProps = {
 };
 
 const WINES_PER_PAGE = 24;
-
-const BORDEAUX_APPELLATION_ORDER = [
-  "Margaux",
-  "Pauillac",
-  "Pessac-Léognan",
-  "Pomerol",
-  "Saint-Émilion",
-  "Saint-Estèphe",
-  "Saint-Julien",
-  "Sauternes",
-  "Autres",
-];
 
 function normalize(value?: string | number | null) {
   return String(value ?? "")
@@ -164,37 +153,6 @@ function wineMatchesSearch(wine: Wine, search: string) {
       )
     );
   });
-}
-
-function getWineSearchScore(wine: Wine, search: string) {
-  const normalizedSearch = normalize(search);
-
-  if (!normalizedSearch) return 0;
-
-  const fields = getWineSearchFields(wine);
-  const searchWords = getSearchWords(search);
-  const nameWords = getSearchWords(fields.name);
-  const producerWords = getSearchWords(fields.producer);
-  const otherWords = getSearchWords(fields.other);
-
-  let score = 0;
-
-  if (fields.name === normalizedSearch) score += 500;
-  if (fields.producer === normalizedSearch) score += 450;
-  if (fields.name.startsWith(normalizedSearch)) score += 300;
-  if (fields.producer.startsWith(normalizedSearch)) score += 260;
-  if (fields.name.includes(normalizedSearch)) score += 180;
-  if (fields.producer.includes(normalizedSearch)) score += 150;
-
-  searchWords.forEach((searchWord) => {
-    const acceptedWords = SEARCH_ALIASES[searchWord] || [searchWord];
-
-    if (acceptedWords.some((word) => nameWords.includes(word))) score += 70;
-    if (acceptedWords.some((word) => producerWords.includes(word))) score += 55;
-    if (acceptedWords.some((word) => otherWords.includes(word))) score += 25;
-  });
-
-  return score;
 }
 
 function isVisibleWine(wine: Wine) {
@@ -451,69 +409,6 @@ function uniqueSorted(values: Array<string | number | undefined | null>) {
   ).sort((a, b) => a.localeCompare(b, "fr"));
 }
 
-function getBordeauxAppellationTitle(wine: Wine) {
-  const normalizedAppellation = normalize(wine.appellation || wine.region || "");
-
-  const matchedAppellation = BORDEAUX_APPELLATION_ORDER.find(
-    (appellation) => normalize(appellation) === normalizedAppellation
-  );
-
-  return matchedAppellation || "Autres";
-}
-
-function getBordeauxAppellationRank(wine: Wine) {
-  const title = getBordeauxAppellationTitle(wine);
-  const index = BORDEAUX_APPELLATION_ORDER.indexOf(title);
-
-  return index >= 0 ? index : BORDEAUX_APPELLATION_ORDER.length - 1;
-}
-
-function escapeRegExp(value: string) {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
-
-function removeWordsFromTitle(title: string, value?: string | number | null) {
-  const normalizedValue = String(value ?? "").trim();
-
-  if (!normalizedValue) return title;
-
-  return title.replace(
-    new RegExp(
-      `(^|\\s|[–—-])${escapeRegExp(normalizedValue)}(?=$|\\s|[–—-])`,
-      "gi"
-    ),
-    " "
-  );
-}
-
-function getWineGroupTitle(wine: Wine, categorySlug: string) {
-  let title = getWineName(wine).trim();
-
-  title = removeWordsFromTitle(title, getWineVintage(wine));
-  title = removeWordsFromTitle(title, wine.bottle_size);
-  title = removeWordsFromTitle(title, wine.packaging);
-
-  title = title
-    .replace(/\b(?:cbo|owc)\s*\/?\s*\d+\b/gi, " ")
-    .replace(/\b(?:75\s*cl|150\s*cl|1[.,]5\s*l|magnum)\b/gi, " ")
-    .replace(/\s*[–—-]\s*$/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-
-  if (categorySlug === "rhone") {
-    title = removeWordsFromTitle(title, wine.producer);
-    title = removeWordsFromTitle(title, wine.appellation);
-    title = removeWordsFromTitle(title, wine.region);
-
-    title = title
-      .replace(/\b(?:cote rotie|côtes? du rhone|vallee du rhone)\b/gi, " ")
-      .replace(/\s+/g, " ")
-      .trim();
-  }
-
-  return title || getWineName(wine).trim();
-}
-
 function WineCard({
   wine,
   categoryTitle,
@@ -673,21 +568,29 @@ export default function BoutiqueClient({
       setLoading(true);
       setErrorMessage("");
 
-      const { data, error } = await supabase
-        .from("wines")
-        .select("*")
-        .order("created_at", { ascending: false });
+      const allWines: Wine[] = [];
+      const pageSize = 500;
 
-      if (error) {
-        setErrorMessage(error.message);
-        setWines([]);
-        setLoading(false);
-        return;
+      for (let offset = 0; ; offset += pageSize) {
+        const { data, error } = await supabase
+          .from("wines")
+          .select("*")
+          .order("id", { ascending: true })
+          .range(offset, offset + pageSize - 1);
+
+        if (error) {
+          setErrorMessage(error.message);
+          setWines([]);
+          setLoading(false);
+          return;
+        }
+
+        const batch = (data || []) as Wine[];
+        allWines.push(...batch.filter(isVisibleWine));
+        if (batch.length < pageSize) break;
       }
 
-      const visibleWines = ((data as Wine[]) || []).filter(isVisibleWine);
-
-      setWines(visibleWines);
+      setWines(allWines);
       setLoading(false);
     }
 
@@ -793,70 +696,7 @@ export default function BoutiqueClient({
           matchesSearch
         );
       })
-      .sort((a, b) => {
-        if (search) {
-          const scoreDifference =
-            getWineSearchScore(b, search) - getWineSearchScore(a, search);
-
-          if (scoreDifference !== 0) return scoreDifference;
-
-          return getWineName(a).localeCompare(getWineName(b), "fr");
-        }
-
-        if (slug === "bordeaux") {
-          const rankA = getBordeauxAppellationRank(a);
-          const rankB = getBordeauxAppellationRank(b);
-
-          if (rankA !== rankB) return rankA - rankB;
-
-          return normalize(getWineName(a)).localeCompare(
-            normalize(getWineName(b)),
-            "fr"
-          );
-        }
-
-        if (slug === "primeurs-2025") {
-          const appellationA = normalize(a.appellation || a.region || "");
-          const appellationB = normalize(b.appellation || b.region || "");
-
-          if (appellationA !== appellationB) {
-            return appellationA.localeCompare(appellationB, "fr");
-          }
-
-          return normalize(a.name || a.title || "").localeCompare(
-            normalize(b.name || b.title || ""),
-            "fr"
-          );
-        }
-
-        if (slug === "bourgogne") {
-          const producerA = normalize(a.producer || "");
-          const producerB = normalize(b.producer || "");
-
-          if (producerA !== producerB) {
-            return producerA.localeCompare(producerB, "fr");
-          }
-
-          const appellationA = normalize(a.appellation || a.region || "");
-          const appellationB = normalize(b.appellation || b.region || "");
-
-          if (appellationA !== appellationB) {
-            return appellationA.localeCompare(appellationB, "fr");
-          }
-
-          const nameA = normalize(a.name || a.title || "");
-          const nameB = normalize(b.name || b.title || "");
-
-          if (nameA !== nameB) return nameA.localeCompare(nameB, "fr");
-
-          const vintageA = Number(a.vintage || a.millesime || 0);
-          const vintageB = Number(b.vintage || b.millesime || 0);
-
-          return vintageB - vintageA;
-        }
-
-        return 0;
-      });
+      .sort(compareCatalogueWines);
   }, [
     wines,
     categoryWines,
@@ -868,162 +708,13 @@ export default function BoutiqueClient({
     categoryTitle,
   ]);
 
-  const groupedFilteredWines = useMemo(() => {
-    const producerMap = new Map<
-      string,
-      {
-        title: string;
-        appellationTitle: string;
-        appellationRank: number;
-        wineMap: Map<string, { title: string; wines: Wine[] }>;
-      }
-    >();
-
-    filteredWines.forEach((wine) => {
-      const producerTitle =
-        String(wine.producer || "").trim() || "Producteur non précisé";
-
-      const groupsByAppellation =
-        slug === "bordeaux" || slug === "primeurs-2025";
-
-      const appellationTitle = groupsByAppellation
-        ? getBordeauxAppellationTitle(wine)
-        : "";
-
-      const appellationRank = groupsByAppellation
-        ? getBordeauxAppellationRank(wine)
-        : 0;
-
-      const producerKey = normalize(
-        groupsByAppellation
-          ? `${appellationTitle}-${producerTitle}`
-          : producerTitle
-      );
-
-      const wineTitle = getWineGroupTitle(wine, slug);
-      const wineKey = normalize(wineTitle);
-
-      if (!producerMap.has(producerKey)) {
-        producerMap.set(producerKey, {
-          title: producerTitle,
-          appellationTitle,
-          appellationRank,
-          wineMap: new Map(),
-        });
-      }
-
-      const producerGroup = producerMap.get(producerKey)!;
-
-      if (!producerGroup.wineMap.has(wineKey)) {
-        producerGroup.wineMap.set(wineKey, {
-          title: wineTitle,
-          wines: [],
-        });
-      }
-
-      producerGroup.wineMap.get(wineKey)!.wines.push(wine);
-    });
-
-    return Array.from(producerMap.values())
-      .sort((a, b) => {
-        const groupsByAppellation =
-          slug === "bordeaux" || slug === "primeurs-2025";
-
-        if (
-          groupsByAppellation &&
-          a.appellationRank !== b.appellationRank
-        ) {
-          return a.appellationRank - b.appellationRank;
-        }
-
-        if (
-          groupsByAppellation &&
-          a.appellationTitle !== b.appellationTitle
-        ) {
-          return a.appellationTitle.localeCompare(b.appellationTitle, "fr");
-        }
-
-        return a.title.localeCompare(b.title, "fr");
-      })
-      .map((producerGroup) => ({
-        title: producerGroup.title,
-        appellationTitle: producerGroup.appellationTitle,
-        wineGroups: Array.from(producerGroup.wineMap.values())
-          .sort((a, b) => a.title.localeCompare(b.title, "fr"))
-          .map((wineGroup) => ({
-            ...wineGroup,
-            wines: [...wineGroup.wines].sort((a, b) => {
-              const vintageA = Number(getWineVintage(a) || 0);
-              const vintageB = Number(getWineVintage(b) || 0);
-
-              if (vintageA !== vintageB) return vintageB - vintageA;
-
-              return getWineName(a).localeCompare(getWineName(b), "fr");
-            }),
-          })),
-      }));
-  }, [filteredWines, slug]);
-
-  const groupedPages = useMemo(() => {
-    type WineGroup = {
-      title: string;
-      wines: Wine[];
-    };
-
-    type ProducerGroup = {
-      title: string;
-      appellationTitle: string;
-      wineGroups: WineGroup[];
-    };
-
-    const pages: ProducerGroup[][] = [];
-    let currentPageGroups: ProducerGroup[] = [];
-    let currentPageWineCount = 0;
-
-    function pushCurrentPage() {
-      if (currentPageGroups.length > 0) {
-        pages.push(currentPageGroups);
-        currentPageGroups = [];
-        currentPageWineCount = 0;
-      }
-    }
-
-    groupedFilteredWines.forEach((producerGroup) => {
-      let currentProducerGroup: ProducerGroup | null = null;
-
-      producerGroup.wineGroups.forEach((wineGroup) => {
-        const wineCount = wineGroup.wines.length;
-
-        if (
-          currentPageWineCount > 0 &&
-          currentPageWineCount + wineCount > WINES_PER_PAGE
-        ) {
-          pushCurrentPage();
-          currentProducerGroup = null;
-        }
-
-        if (!currentProducerGroup) {
-          currentProducerGroup = {
-            title: producerGroup.title,
-            appellationTitle: producerGroup.appellationTitle,
-            wineGroups: [],
-          };
-
-          currentPageGroups.push(currentProducerGroup);
-        }
-
-        currentProducerGroup.wineGroups.push(wineGroup);
-        currentPageWineCount += wineCount;
-      });
-    });
-
-    pushCurrentPage();
-
-    return pages;
-  }, [groupedFilteredWines]);
-
-  const totalPages = Math.max(1, groupedPages.length);
-  const groupedPaginatedWines = groupedPages[currentPage - 1] || [];
+  // Les millesimes d'une meme cuvee restent sur la meme page si possible.
+  const pages = useMemo(
+    () => paginateCatalogueWines(filteredWines, WINES_PER_PAGE),
+    [filteredWines]
+  );
+  const totalPages = Math.max(1, pages.length);
+  const paginatedWines = pages[currentPage - 1] || [];
 
   function resetFilters() {
     setSearch("");
@@ -1154,21 +845,17 @@ export default function BoutiqueClient({
           </p>
         )}
 
-        {!loading && !errorMessage && groupedPaginatedWines.length > 0 && (
+        {!loading && !errorMessage && paginatedWines.length > 0 && (
           <>
             <div className="grid items-stretch gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-              {groupedPaginatedWines.flatMap((producer) =>
-                producer.wineGroups.flatMap((group) =>
-                  group.wines.map((wine) => (
-                    <WineCard
-                      key={wine.id}
-                      wine={wine}
-                      categoryTitle={categoryTitle}
-                      categorySlug={slug}
-                    />
-                  ))
-                )
-              )}
+              {paginatedWines.map((wine) => (
+                <WineCard
+                  key={wine.id}
+                  wine={wine}
+                  categoryTitle={categoryTitle}
+                  categorySlug={slug}
+                />
+              ))}
             </div>
 
             {totalPages > 1 && (
