@@ -1,3 +1,5 @@
+import { spanishOrder } from "@/lib/twwLocale";
+import {documentEs} from "@/lib/twwDocument";
 import { NextResponse } from "next/server";
 import { jsPDF } from "jspdf";
 import { orderDb, orderAccess } from "@/lib/orderAccess";
@@ -196,6 +198,7 @@ export async function GET(
 
     if (order.payment_status !== "paid") return NextResponse.json({error:"Paiement non confirmé."},{status:409});
     const invoice = await getOrCreateInvoice(order);
+    if (!access.admin && (spanishOrder(order.customer_comment) || new URL(request.url).searchParams.get("lang")==="es")) return documentEs(order,items||[],invoice);
 
     const winesTotalExclVat = (items || []).reduce((sum: number, item: any) => {
       return sum + Number(item.total_price || 0);

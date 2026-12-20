@@ -1,3 +1,5 @@
+import { links } from "@/lib/seoTww";
+import { translated } from "@/lib/seoVins";
 import { notFound, permanentRedirect } from "next/navigation";
 import WinePageClient from "./WinePageClient";
 
@@ -266,7 +268,7 @@ export async function generateMetadata({ params }: Props) {
     metadataBase: new URL(SITE_URL),
     title,
     description,
-    alternates: { canonical: canonicalUrl },
+    alternates: links("/boutique/vin/"+slug,false,translated(wine)),
     robots: { index: true, follow: true },
     openGraph: {
       title,

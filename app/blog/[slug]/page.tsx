@@ -1,3 +1,4 @@
+import { links } from "@/lib/seoTww";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -303,7 +304,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title,
     description: post.description,
-    alternates: { canonical: url },
+    alternates: links("/blog/"+post.slug),
     openGraph: {
       type: "article",
       locale: "fr_FR",

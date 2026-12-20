@@ -1,3 +1,4 @@
+import { links } from "@/lib/seoTww";
 import type { Metadata } from "next";
 import Link from "next/link";
 
@@ -7,9 +8,7 @@ export const metadata: Metadata = {
   title: "À propos de The Wine Watchers SL",
   description:
     "Découvrez The Wine Watchers SL, société espagnole basée à Roses, spécialisée dans la sélection de grands vins, crus rares et millésimes d’exception.",
-  alternates: {
-    canonical: "/a-propos",
-  },
+  alternates: links("/a-propos"),
   openGraph: {
     type: "website",
     url: `${SITE_URL}/a-propos`,

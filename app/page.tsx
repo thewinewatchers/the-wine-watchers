@@ -1,9 +1,10 @@
+import { links } from "@/lib/seoTww";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
   title: "Grands vins et vins rares | The Wine Watchers",
   description: "Sélection de grands vins, vins rares et bouteilles de collection de Bordeaux, Bourgogne, Champagne et grandes régions viticoles. Découvrez nos offres et primeurs.",
-  alternates: { canonical: "/" },
+  alternates: links("/"),
   openGraph: {
     type: "website",
     locale: "fr_FR",

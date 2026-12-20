@@ -1,9 +1,12 @@
 "use client";
+import { showEs } from "@/lib/seoTww";
 
+
+import LanguesTWW from "./LanguesTWW";
 import Link from "next/link";
 import Image from "next/image";
 import { useEffect, useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabaseClient";
 
 type NavigationItem = {
@@ -66,7 +69,25 @@ function getSearchTarget(search: string) {
   return "bordeaux";
 }
 
-export default function Menu() {
+function spanishItem(item: NavigationItem) {
+ const label=item.label.trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"")
+ const url=item.href.replace(/^https?:\/\/(www\.)?thewinewatchers\.com/i,"").replace(/\/$/,"")||"/"
+ if(url==="/"||label==="accueil")return {...item,label:"Inicio",href:"/es"}
+ if(url==="/boutique"||label==="boutique")return {...item,label:"Tienda",href:"/es/boutique"}
+ if(label==="millesimes"||url==="/millesimes")return {...item,label:"Añadas",href:"/es/millesimes"}
+ if(url==="/a-propos"||label==="a propos")return {...item,label:"Nosotros",href:"/es/a-propos"}
+ if(url==="/contact")return {...item,label:"Contacto",href:"/es/contact"}
+ if(url==="/blog"||label==="blog")return {...item,label:"Blog",href:"/es/blog"}
+ if(url==="/offres")return {...item,label:"Ofertas",href:"/es/boutique?seccion=ofertas"}
+ if(url==="/boutique/primeurs-2025")return {...item,label:"En primeur",href:"/es/boutique?seccion=primeurs"}
+ return item
+}
+export default function Menu(){
+ const path=usePathname()||"/"
+ const es=showEs && (path==="/es"||path.startsWith("/es/"))
+ return <><LanguesTWW/><OriginalMenu es={es}/></>
+}
+function OriginalMenu({es}:{es:boolean}) {
   const router = useRouter();
 
   const [open, setOpen] = useState(false);
@@ -129,7 +150,7 @@ export default function Menu() {
     await supabase.auth.signOut();
     setIsLoggedIn(false);
     setOpen(false);
-    window.location.href = "/admin/login";
+    window.location.href = es ? "/es" : "/admin/login";
   };
 
   function handleSearch(event: React.FormEvent<HTMLFormElement>) {
@@ -142,7 +163,7 @@ export default function Menu() {
     const targetCategory = getSearchTarget(cleanSearch);
 
     router.push(
-      `/boutique/${targetCategory}?search=${encodeURIComponent(cleanSearch)}`
+      es ? "/es/boutique?search="+encodeURIComponent(cleanSearch) : `/boutique/${targetCategory}?search=${encodeURIComponent(cleanSearch)}`
     );
 
     setSearch("");
@@ -153,7 +174,7 @@ export default function Menu() {
   const showLoggedInLinks = isLoggedIn === true;
 
   const visibleNavigationItems = useMemo(() => {
-    return navigationItems.filter((item) => {
+    const visible = navigationItems.filter((item) => {
       if (isLoggedIn === true) {
         return item.show_when_logged_in;
       }
@@ -164,12 +185,13 @@ export default function Menu() {
 
       return item.show_when_logged_out || item.show_when_logged_in;
     });
-  }, [navigationItems, isLoggedIn]);
+    return es ? visible.map(spanishItem) : visible;
+  }, [navigationItems, isLoggedIn, es]);
 
   return (
-    <header className="sticky top-0 z-50 border-b border-neutral-200 bg-white/95 backdrop-blur">
+    <header lang={es?"es":"fr"} className="sticky top-0 z-50 border-b border-neutral-200 bg-white/95 backdrop-blur">
       <div className="mx-auto flex min-h-[86px] max-w-7xl items-center justify-between gap-6 px-5 py-3 sm:px-6">
-        <Link href="/" className="flex shrink-0 items-center gap-3">
+        <Link href={es?"/es":"/"} className="flex shrink-0 items-center gap-3">
           <Image
             src="/images/logo-tww.jpg"
             alt="The Wine Watchers"
@@ -189,9 +211,9 @@ export default function Menu() {
           onClick={() => setOpen(!open)}
           className="rounded border border-neutral-300 px-4 py-2 text-sm uppercase tracking-wide text-neutral-700 xl:hidden"
           aria-expanded={open}
-          aria-label={open ? "Fermer le menu" : "Ouvrir le menu"}
+          aria-label={es ? (open?"Cerrar menú":"Abrir menú") : open ? "Fermer le menu" : "Ouvrir le menu"}
         >
-          Menu
+          {es?"Menú":"Menu"}
         </button>
 
         <nav className="hidden items-center justify-end gap-4 whitespace-nowrap text-sm uppercase tracking-wide text-neutral-700 xl:flex">
@@ -208,44 +230,44 @@ export default function Menu() {
           {showLoggedOutLinks && (
             <>
               <Link
-                href="/connexion"
+                href={es?"/es/connexion":"/connexion"}
                 className="transition hover:text-[#8B1E2D]"
               >
-                Connexion
+                {es?"Acceder":"Connexion"}
               </Link>
 
               <Link
-                href="/inscription"
+                href={es?"/es/inscription":"/inscription"}
                 className="transition hover:text-[#8B1E2D]"
               >
-                Inscription
+                {es?"Registro":"Inscription"}
               </Link>
             </>
           )}
 
           {showLoggedInLinks && (
             <Link
-              href="/mon-compte"
+              href={es?"/es/mon-compte":"/mon-compte"}
               className="transition hover:text-[#8B1E2D]"
             >
-              Mon compte
+              {es?"Mi cuenta":"Mon compte"}
             </Link>
           )}
 
           {showLoggedInLinks && (
             <Link
-              href="/mon-compte#wishlist"
+              href={es?"/es/mon-compte#wishlist":"/mon-compte#wishlist"}
               className="transition hover:text-[#8B1E2D]"
             >
-              Wishlist
+              {es?"Favoritos":"Wishlist"}
             </Link>
           )}
 
           <Link
-            href="/panier"
+            href={es?"/es/panier":"/panier"}
             className="rounded-full border border-[#8B1E2D] px-4 py-2 text-[#8B1E2D] transition hover:bg-[#8B1E2D] hover:text-white"
           >
-            Panier
+            {es?"Cesta":"Panier"}
           </Link>
 
           {showLoggedInLinks && (
@@ -254,7 +276,7 @@ export default function Menu() {
               onClick={handleLogout}
               className="rounded-full bg-[#8B1E2D] px-4 py-2 text-white transition hover:bg-black"
             >
-              Déconnexion
+              {es?"Salir":"Déconnexion"}
             </button>
           )}
 
@@ -263,7 +285,7 @@ export default function Menu() {
               type="search"
               value={search}
               onChange={(event) => setSearch(event.target.value)}
-              placeholder="Recherche..."
+              placeholder={es?"Buscar...":"Recherche..."}
               className="w-40 rounded-full border border-[#8B1E2D] bg-white px-4 py-2 text-sm normal-case tracking-normal text-black outline-none placeholder:text-neutral-600 focus:border-black"
             />
           </form>
@@ -285,37 +307,37 @@ export default function Menu() {
 
             {showLoggedOutLinks && (
               <>
-                <Link href="/connexion" onClick={() => setOpen(false)}>
-                  Connexion
+                <Link href={es?"/es/connexion":"/connexion"} onClick={() => setOpen(false)}>
+                  {es?"Acceder":"Connexion"}
                 </Link>
 
-                <Link href="/inscription" onClick={() => setOpen(false)}>
-                  Inscription
+                <Link href={es?"/es/inscription":"/inscription"} onClick={() => setOpen(false)}>
+                  {es?"Registro":"Inscription"}
                 </Link>
               </>
             )}
 
             {showLoggedInLinks && (
-              <Link href="/mon-compte" onClick={() => setOpen(false)}>
-                Mon compte
+              <Link href={es?"/es/mon-compte":"/mon-compte"} onClick={() => setOpen(false)}>
+                {es?"Mi cuenta":"Mon compte"}
               </Link>
             )}
 
             {showLoggedInLinks && (
               <Link
-                href="/mon-compte#wishlist"
+                href={es?"/es/mon-compte#wishlist":"/mon-compte#wishlist"}
                 onClick={() => setOpen(false)}
               >
-                Wishlist
+                {es?"Favoritos":"Wishlist"}
               </Link>
             )}
 
             <Link
-              href="/panier"
+              href={es?"/es/panier":"/panier"}
               onClick={() => setOpen(false)}
               className="rounded-full border border-[#8B1E2D] px-4 py-2 text-center text-[#8B1E2D]"
             >
-              Voir le panier
+              {es?"Ver la cesta":"Voir le panier"}
             </Link>
 
             {showLoggedInLinks && (
@@ -324,7 +346,7 @@ export default function Menu() {
                 onClick={handleLogout}
                 className="rounded-full bg-[#8B1E2D] px-4 py-2 text-center text-white transition hover:bg-black"
               >
-                Se déconnecter
+                {es?"Cerrar sesión":"Se déconnecter"}
               </button>
             )}
 
@@ -333,7 +355,7 @@ export default function Menu() {
                 type="search"
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
-                placeholder="Recherche..."
+                placeholder={es?"Buscar...":"Recherche..."}
                 className="w-full rounded-full border border-[#8B1E2D] bg-white px-4 py-3 text-sm normal-case tracking-normal text-black outline-none placeholder:text-neutral-600 focus:border-black"
               />
             </form>

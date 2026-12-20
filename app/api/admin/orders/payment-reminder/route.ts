@@ -1,3 +1,4 @@
+import { spanishOrder, euros } from "@/lib/twwLocale";
 import { NextRequest, NextResponse } from "next/server";
 import { ADMIN_COOKIE_NAME, verifyAdminSession } from "@/lib/adminAuth";
 import { createClient } from "@supabase/supabase-js";
@@ -7,6 +8,7 @@ export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
 type Order = {
+  customer_comment: string | null;
   id: string;
   customer_first_name: string | null;
   customer_last_name: string | null;
@@ -55,7 +57,7 @@ export async function POST(request: NextRequest) {
     const { data, error } = await supabaseAdmin
       .from("orders")
       .select(
-        "id,customer_first_name,customer_last_name,customer_email,total_amount,currency,status,payment_status,payment_method,bank_transfer_reference"
+        "id,customer_first_name,customer_last_name,customer_email,total_amount,currency,status,payment_status,payment_method,bank_transfer_reference,customer_comment"
       )
       .eq("id", orderId)
       .single();
@@ -242,6 +244,16 @@ www.thewinewatchers.com`;
       </div>
     `;
 
+    const es=spanishOrder(order.customer_comment)
+    const texto=[
+      firstName?"Hola, "+firstName+":":"Hola:",
+      "Todavía no nos consta la recepción de la transferencia correspondiente a tu pedido en The Wine Watchers.",
+      "Importe: "+euros(order.total_amount)+"\nConcepto de la transferencia: "+reference,
+      "Es posible que se trate de un retraso bancario. Si ya has realizado la transferencia, puedes ignorar este mensaje.",
+      "En caso contrario, te agradeceríamos que efectuaras el pago lo antes posible para poder terminar de tramitar tu pedido.",
+      "Quedamos a tu disposición para cualquier consulta.",
+      "Un cordial saludo,\nThe Wine Watchers\ncontact@thewinewatchers.com\nwww.thewinewatchers.com"
+    ].join("\n\n")
     await transporter.sendMail({
       from: `"The Wine Watchers" <${smtpUser}>`,
 
@@ -253,9 +265,9 @@ www.thewinewatchers.com`;
 
       replyTo: smtpUser,
 
-      subject,
-      text,
-      html,
+      subject:es?"Recordatorio de pago de tu pedido en The Wine Watchers":subject,
+      text:es?texto:text,
+      html:es?'<div lang="es" style="font:16px/1.7 Arial;color:#24110d;max-width:680px;margin:auto">'+escapeHtml(texto).replace(/\n/g,"<br>")+'</div>':html,
     });
 
     return NextResponse.json({

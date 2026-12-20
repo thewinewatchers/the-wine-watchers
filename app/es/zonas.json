@@ -1,0 +1,515 @@
+{
+ "pauillac": [
+  "Pauillac",
+  "Pauillac, una de las denominaciones más prestigiosas del Médoc, reúne a algunos de los grandes nombres de Burdeos. Sus vinos destacan por la potencia, la profundidad y un extraordinario potencial de guarda."
+ ],
+ "margaux": [
+  "Margaux",
+  "Margaux es una denominación emblemática del Médoc, conocida por la elegancia, finura y complejidad de sus vinos."
+ ],
+ "pomerol": [
+  "Pomerol",
+  "Pomerol es una denominación legendaria de la orilla derecha de Burdeos. Célebre por sus grandes merlots, produce vinos profundos, aterciopelados y escasos."
+ ],
+ "saint-emilion": [
+  "Saint-Émilion",
+  "Saint-Émilion es una de las denominaciones más célebres de Burdeos. Sus vinos conjugan riqueza, elegancia y profundidad."
+ ],
+ "saint-julien": [
+  "Saint-Julien",
+  "Saint-Julien destaca por el excepcional equilibrio de sus vinos. En pleno Médoc, la denominación ofrece vinos estructurados, elegantes y de calidad constante."
+ ],
+ "saint-estephe": [
+  "Saint-Estèphe",
+  "Saint-Estèphe produce vinos potentes, profundos y estructurados. La denominación goza de especial aprecio por sus grandes vinos de guarda."
+ ],
+ "pessac-leognan": [
+  "Pessac-Léognan",
+  "Pessac-Léognan, una de las grandes denominaciones de Burdeos, es conocida por la elegancia de sus tintos y la calidad de sus blancos secos."
+ ],
+ "sauternes": [
+  "Sauternes",
+  "Sauternes es la denominación emblemática de los grandes vinos dulces de Burdeos."
+ ],
+ "meursault": [
+  "Meursault",
+  "Meursault ocupa un lugar destacado en la Côte de Beaune y debe su fama mundial a sus grandes blancos."
+ ],
+ "cote-de-nuits": [
+  "Côte de Nuits",
+  "La Côte de Nuits concentra algunos de los mejores terruños de Borgoña. Sus grandes tintos, profundos, complejos y de larga guarda, gozan de fama mundial."
+ ],
+ "cote-de-beaune": [
+  "Côte de Beaune",
+  "La Côte de Beaune es una de las grandes zonas de Borgoña. Destaca por sus blancos excepcionales y ofrece también tintos elegantes y refinados."
+ ],
+ "chablis": [
+  "Chablis",
+  "Chablis, en el norte de Borgoña, es célebre por sus grandes blancos de chardonnay, marcados por la frescura, la precisión y la mineralidad."
+ ],
+ "puligny-montrachet": [
+  "Puligny-Montrachet",
+  "Entre Meursault y Chassagne-Montrachet, Puligny-Montrachet es un terruño de referencia para la chardonnay. Los blancos dominan ampliamente la producción de esta denominación municipal.",
+  "La diversidad de los suelos calcáreos y margosos y la posición de las parcelas en la ladera favorecen perfiles variados. Destacan los premiers crus Les Pucelles, Les Folatières y Les Combettes. Montrachet y Bâtard-Montrachet se comparten con Chassagne-Montrachet. Chevalier-Montrachet y Bienvenues-Bâtard-Montrachet se sitúan en Puligny. Estos grands crus tienen denominaciones propias. Domaine Leflaive y Domaine Jean Chartron son referentes del pueblo.",
+  "En Puligny buscamos equilibrio entre madurez, frescura y precisión de textura. La riqueza de la chardonnay debe dejar apreciar los matices del lugar. Comparar premiers crus y grands crus vecinos ayuda a entender las diferencias si se tienen en cuenta la añada y la crianza.",
+  "https://www.vins-bourgogne.fr/nos-vins-nos-terroirs/la-bourgogne-et-ses-appellations/la-bourgogne-une-localisation-privilegiee%2C2377%2C9170.html?args=Y29tcF9pZD0yMjA1JmFjdGlvbj12aWV3RmljaGVXaXRoVmlnbmVyb24maWQ9Mzc3JmFwcGVsbGF0aW9uX2FwcGVsbGF0aW9uPVB1bGlnbnktTW9udHJhY2hldCZhcHBlbGxhdGlvbl9kZXNjcmlwdGlvbj0mYXBwZWxsYXRpb25faWRfYWNjZXNzPTQ5fA%3D%3D"
+ ],
+ "vosne-romanee": [
+  "Vosne-Romanée",
+  "En el corazón de la Côte de Nuits, Vosne-Romanée es una denominación municipal de tintos de pinot noir. Sus premiers crus y los grands crus del pueblo permiten apreciar la diversidad de los climats de Borgoña.",
+  "Los suelos calcáreos y margosos, su profundidad y la posición en la ladera matizan la expresión de la pinot noir. Les Suchots, Aux Malconsorts y Cros Parantoux muestran la diversidad de los premiers crus. Los grands crus tienen denominaciones propias, distintas de Vosne-Romanée. Destacan el Domaine de la Romanée-Conti, Méo-Camuzet y el Domaine du Comte Liger-Belair.",
+  "Valoramos la expresión precisa del climat y el estilo del viticultor por encima del prestigio del pueblo. La finura aromática, la textura de los taninos y la persistencia ayudan a comparar los vinos sin prejuzgar su calidad por la clasificación.",
+  "https://www.vins-bourgogne.fr/vins-et-terroirs/la-bourgogne-et-ses-appellations/la-bourgogne-une-localisation-privilegiee%2C2377%2C9170.html?args=Y29tcF9pZD0yMjA1JmFjdGlvbj12aWV3RmljaGVXaXRoVmlnbmVyb24maWQ9NDA4JmFwcGVsbGF0aW9uX2FwcGVsbGF0aW9uPVZvc25lLVJvbWFuJUMzJUE5ZSZhcHBlbGxhdGlvbl9kZXNjcmlwdGlvbj0mYXBwZWxsYXRpb25faWRfYWNjZXNzPTI4fA%3D%3D"
+ ],
+ "gevrey-chambertin": [
+  "Gevrey-Chambertin",
+  "Gevrey-Chambertin es una denominación de referencia en la Côte de Nuits."
+ ],
+ "chambolle-musigny": [
+  "Chambolle-Musigny",
+  "Chambolle-Musigny encarna la finura y la elegancia de Borgoña."
+ ],
+ "morey-saint-denis": [
+  "Morey-Saint-Denis",
+  "Entre Gevrey-Chambertin y Chambolle-Musigny, Morey-Saint-Denis ofrece una notable diversidad de climats. Predomina la pinot noir, junto a una pequeña producción de blancos.",
+  "Las distintas pendientes y los suelos calcáreos y margosos contribuyen a la diversidad de los vinos. Entre los premiers crus del pueblo figuran Les Millandes y Les Chaffots. Clos de la Roche, Clos Saint-Denis, Clos de Tart y Clos des Lambrays se sitúan íntegramente en el municipio. Bonnes-Mares se comparte con Chambolle-Musigny. Los cinco grands crus tienen denominaciones propias. Domaine Dujac y Domaine Arlaud están ligados al pueblo.",
+  "Morey-Saint-Denis merece estudiarse climat por climat. Apreciamos la variedad de texturas y equilibrios de sus terruños. Para formar una bodega, aconsejamos comparar los estilos de los productores y las añadas antes de dar prioridad a una clasificación.",
+  "https://www.vins-bourgogne.fr/vins-et-terroirs/la-bourgogne-et-ses-appellations/la-bourgogne-une-localisation-privilegiee%2C2377%2C9170.html?args=Y29tcF9pZD0yMjA1JmFjdGlvbj12aWV3RmljaGVXaXRoVmlnbmVyb24maWQ9MzU3JmFwcGVsbGF0aW9uX2FwcGVsbGF0aW9uPU1vcmV5LVNhaW50LURlbmlzJmFwcGVsbGF0aW9uX2Rlc2NyaXB0aW9uPSZhcHBlbGxhdGlvbl9pZF9hY2Nlc3M9MjB8"
+ ],
+ "nuits-saint-georges": [
+  "Nuits-Saint-Georges",
+  "Nuits-Saint-Georges produce tintos potentes, estructurados y aptos para una larga guarda."
+ ],
+ "vougeot": [
+  "Vougeot",
+  "Vougeot es una denominación histórica de la Côte de Nuits presidida por el célebre Clos de Vougeot."
+ ],
+ "flagey-echezeaux": [
+  "Flagey-Échezeaux",
+  "Flagey-Échezeaux alberga dos grandes crus destacados de la Côte de Nuits, Échezeaux y Grands-Échezeaux."
+ ],
+ "aloxe-corton": [
+  "Aloxe-Corton",
+  "Aloxe-Corton es una de las grandes denominaciones de la Côte de Beaune, famosa por la colina de Corton y sus grands crus."
+ ],
+ "pernand-vergelesses": [
+  "Pernand-Vergelesses",
+  "Al pie de la colina de Corton, Pernand-Vergelesses produce tintos elegantes y blancos precisos."
+ ],
+ "savigny-les-beaune": [
+  "Savigny-lès-Beaune",
+  "Savigny-lès-Beaune es conocida por sus vinos accesibles, finos y expresivos."
+ ],
+ "beaune": [
+  "Beaune",
+  "Beaune es el corazón histórico del viñedo de Borgoña y cuenta con una extraordinaria diversidad de premiers crus."
+ ],
+ "pommard": [
+  "Pommard",
+  "Pommard es célebre por sus tintos potentes, de sólida estructura y marcado carácter borgoñón."
+ ],
+ "volnay": [
+  "Volnay",
+  "Volnay es una de las denominaciones más elegantes de la Côte de Beaune."
+ ],
+ "chassagne-montrachet": [
+  "Chassagne-Montrachet",
+  "Chassagne-Montrachet produce algunos de los mejores chardonnays de Borgoña, además de refinados tintos."
+ ],
+ "saint-aubin": [
+  "Saint-Aubin",
+  "Muy cerca de Montrachet, Saint-Aubin destaca por la tensión y la mineralidad de sus blancos."
+ ],
+ "auxey-duresses": [
+  "Auxey-Duresses",
+  "Auxey-Duresses ofrece vinos auténticos, equilibrados y expresivos."
+ ],
+ "monthelie": [
+  "Monthélie",
+  "Entre Volnay y Meursault, Monthélie produce vinos delicados y elegantes."
+ ],
+ "saint-romain": [
+  "Saint-Romain",
+  "Saint-Romain es una denominación de altitud conocida por la frescura y precisión de sus vinos."
+ ],
+ "corton": [
+  "Corton",
+  "Corton, el único gran cru tinto de la Côte de Beaune, produce vinos profundos, estructurados y longevos."
+ ],
+ "corton-charlemagne": [
+  "Corton-Charlemagne",
+  "Corton-Charlemagne es un grand cru blanco legendario, célebre por su potencia, mineralidad y longevidad."
+ ],
+ "clos-de-vougeot": [
+  "Clos de Vougeot",
+  "Clos de Vougeot es uno de los grands crus más famosos de Borgoña."
+ ],
+ "clos-de-vougeot-grand-cru": [
+  "Clos de Vougeot Grand Cru",
+  "Clos de Vougeot Grand Cru es uno de los climats más célebres de Borgoña. Rodeado por un muro en pleno corazón de la Côte de Nuits, este extenso grand cru da pinots noirs complejos y profundos, con una notable capacidad de evolución en botella."
+ ],
+ "clos-de-la-roche": [
+  "Clos de la Roche",
+  "Clos de la Roche produce vinos profundos, potentes y complejos que figuran entre los mejores de Morey-Saint-Denis."
+ ],
+ "clos-saint-denis": [
+  "Clos Saint-Denis",
+  "Clos Saint-Denis es un grand cru de gran distinción, más floral y delicado que sus vecinos."
+ ],
+ "clos-des-lambrays": [
+  "Clos des Lambrays",
+  "Clos des Lambrays es un grand cru histórico que produce vinos complejos, elegantes y profundos."
+ ],
+ "clos-de-tart": [
+  "Clos de Tart",
+  "Clos de Tart es un grand cru histórico en régimen de monopolio, reconocido por la profundidad, precisión y longevidad de sus vinos."
+ ],
+ "musigny": [
+  "Musigny",
+  "Musigny es un grand cru legendario, célebre por su finura, profundidad y singular elegancia."
+ ],
+ "bonnes-mares": [
+  "Bonnes-Mares",
+  "Bonnes-Mares produce vinos potentes, complejos y de muy larga guarda."
+ ],
+ "chambertin": [
+  "Chambertin",
+  "Chambertin es un grand cru legendario, conocido por su potencia, profundidad y longevidad."
+ ],
+ "chambertin-clos-de-beze": [
+  "Chambertin-Clos de Bèze",
+  "Chambertin-Clos de Bèze combina potencia, nobleza y refinamiento."
+ ],
+ "chapelle-chambertin": [
+  "Chapelle-Chambertin",
+  "Chapelle-Chambertin es un grand cru elegante y refinado de Gevrey-Chambertin."
+ ],
+ "charmes-chambertin": [
+  "Charmes-Chambertin",
+  "Charmes-Chambertin produce vinos generosos, sedosos y profundos."
+ ],
+ "mazoyeres-chambertin": [
+  "Mazoyères-Chambertin",
+  "Mazoyères-Chambertin es un grand cru potente y complejo de Gevrey-Chambertin."
+ ],
+ "mazis-chambertin": [
+  "Mazis-Chambertin",
+  "Mazis-Chambertin es célebre por sus vinos intensos, estructurados y profundos."
+ ],
+ "griotte-chambertin": [
+  "Griotte-Chambertin",
+  "Griotte-Chambertin es un grand cru escaso y codiciado por su finura y expresividad aromática."
+ ],
+ "latricieres-chambertin": [
+  "Latricières-Chambertin",
+  "Latricières-Chambertin produce vinos precisos, minerales y de larga guarda."
+ ],
+ "ruchottes-chambertin": [
+  "Ruchottes-Chambertin",
+  "Ruchottes-Chambertin es un grand cru escaso, elegante y mineral."
+ ],
+ "echezeaux": [
+  "Échezeaux",
+  "Échezeaux es un grand cru de renombre que conjuga encanto, amplitud y complejidad."
+ ],
+ "grands-echezeaux": [
+  "Grands-Échezeaux",
+  "Grands-Échezeaux produce vinos profundos, estructurados y refinados."
+ ],
+ "richebourg": [
+  "Richebourg",
+  "Richebourg es un grand cru monumental que aúna potencia, profundidad y refinamiento."
+ ],
+ "romanee-saint-vivant": [
+  "Romanée-Saint-Vivant",
+  "Romanée-Saint-Vivant es célebre por la finura, sensualidad y complejidad de sus vinos."
+ ],
+ "la-tache": [
+  "La Tâche",
+  "La Tâche, uno de los vinos más escasos y codiciados del mundo, destaca por su profundidad e intensidad."
+ ],
+ "romanee-conti": [
+  "Romanée-Conti",
+  "Romanée-Conti es un legendario grand cru en régimen de monopolio y todo un símbolo de Borgoña."
+ ],
+ "la-romanee": [
+  "La Romanée",
+  "La Romanée es un grand cru diminuto y escaso, conocido por su finura y profundidad."
+ ],
+ "la-grande-rue": [
+  "La Grande Rue",
+  "La Grande Rue es un grand cru en régimen de monopolio situado entre La Tâche y Romanée-Conti."
+ ],
+ "montrachet": [
+  "Montrachet",
+  "Montrachet se considera uno de los mejores terruños del mundo para la chardonnay."
+ ],
+ "chevalier-montrachet": [
+  "Chevalier-Montrachet",
+  "Chevalier-Montrachet produce blancos de gran finura, tensos, complejos y luminosos."
+ ],
+ "batard-montrachet": [
+  "Bâtard-Montrachet",
+  "Bâtard-Montrachet es un grand cru blanco potente, amplio y de muy larga guarda."
+ ],
+ "bienvenues-batard-montrachet": [
+  "Bienvenues-Bâtard-Montrachet",
+  "Bienvenues-Bâtard-Montrachet produce blancos refinados, elegantes y complejos."
+ ],
+ "criots-batard-montrachet": [
+  "Criots-Bâtard-Montrachet",
+  "Criots-Bâtard-Montrachet es un grand cru poco frecuente que produce blancos ricos y armoniosos."
+ ],
+ "bolgheri": [
+  "Bolgheri",
+  "Bolgheri es uno de los terruños más prestigiosos de Italia. Situada en la costa toscana, la denominación es célebre por sus grandes tintos de inspiración bordelesa, profundos, elegantes y con notable potencial de guarda."
+ ],
+ "bolgheri-doc": [
+  "Bolgheri DOC",
+  "Bolgheri DOC reúne algunos de los vinos más reputados de la Toscana. La influencia marítima, la variedad de suelos y las uvas internacionales dan lugar a vinos potentes, refinados y de guarda."
+ ],
+ "bolgheri-superiore": [
+  "Bolgheri Superiore",
+  "Bolgheri Superiore representa la máxima expresión de la denominación Bolgheri. Estos tintos concentrados, complejos y estructurados reciben crianzas ambiciosas y tienen un gran potencial de envejecimiento."
+ ],
+ "bolgheri-sassicaia": [
+  "Bolgheri Sassicaia",
+  "Bolgheri Sassicaia DOC es una denominación singular creada en torno al vino Sassicaia. Reconoce la identidad de un terruño excepcional de la costa toscana y un estilo de referencia internacional."
+ ],
+ "bolgheri-sassicaia-doc": [
+  "Bolgheri Sassicaia DOC",
+  "Bolgheri Sassicaia DOC distingue a uno de los vinos más emblemáticos de Italia. Elaborado principalmente con cabernet sauvignon, Sassicaia seduce por su precisión, elegancia y longevidad."
+ ],
+ "toscana": [
+  "Toscana",
+  "La Toscana es una de las regiones vitícolas más célebres de Italia. Produce tanto vinos de sangiovese como grandes vinos modernos elaborados con variedades internacionales."
+ ],
+ "toscana-igt": [
+  "Toscana IGT",
+  "Toscana IGT ha permitido el nacimiento de numerosos vinos italianos de leyenda. Esta indicación geográfica ofrece gran libertad de ensamblaje y reúne algunos de los vinos más codiciados de la Toscana."
+ ],
+ "brunello-di-montalcino": [
+  "Brunello di Montalcino",
+  "Al sur de Siena, Brunello di Montalcino DOCG se elabora exclusivamente con sangiovese, conocida localmente como brunello. La diversidad de las colinas de Montalcino y una crianza prolongada definen su identidad.",
+  "La altitud, la orientación y los suelos dan perfiles variados, desde las zonas frescas hasta las laderas más cálidas. El pliego de condiciones prevé al menos dos años en roble y cuatro meses en botella, seis para la Riserva. Biondi-Santi, Soldera e Il Marroneto están ligados a la historia de Montalcino, aunque no todos sus vinos se acogen necesariamente a esta DOCG.",
+  "Buscamos la precisión de la sangiovese, una acidez que sostenga la fruta y una textura tánica equilibrada. La duración de la crianza por sí sola no garantiza la calidad. Comparar Brunello con otros vinos toscanos permite distinguir variedad, terruño y decisiones del productor.",
+  "https://www.consorziobrunellodimontalcino.it/it/586/il-brunello"
+ ],
+ "brunello-di-montalcino-docg": [
+  "Brunello di Montalcino DOCG",
+  "Brunello di Montalcino DOCG figura entre las grandes denominaciones italianas. Sus vinos profundos y estructurados ganan finura y complejidad con el tiempo."
+ ],
+ "montalcino": [
+  "Montalcino",
+  "Montalcino es una zona vitícola emblemática del sur de la Toscana. Sus colinas, su clima y su sangiovese dan lugar a vinos de gran personalidad."
+ ],
+ "barolo": [
+  "Barolo",
+  "Al suroeste de Alba, Barolo DOCG expresa el carácter de la nebbiolo en las colinas de las Langhe. La variedad combina acidez sostenida, taninos firmes y una paleta aromática que evoluciona con el tiempo.",
+  "Las margas calcáreas, las formaciones ricas en arenisca, la orientación y la altitud diversifican los vinos. Cannubi, Brunate y Bussia ilustran la riqueza de las menciones geográficas. Giacomo Conterno, Bartolo Mascarello y Giuseppe Rinaldi son productores históricos. La vinificación y la crianza importan tanto como la ubicación de las parcelas.",
+  "Preferimos barolos cuya estructura tánica acompañe la finura de la fruta y la longitud en boca. Comparar orígenes y añadas enseña más que contraponer sistemáticamente tradición y modernidad. Según el productor y el vino, puede convenir una guarda prolongada.",
+  "https://www.langhevini.it/en/le-denominazioni-tutelate-dal-consorzio/barolo-docg/"
+ ],
+ "barolo-docg": [
+  "Barolo DOCG",
+  "Barolo DOCG produce algunos de los tintos más nobles de Italia. Su estructura tánica, complejidad y capacidad de guarda los convierten en referentes para los coleccionistas."
+ ],
+ "barbaresco": [
+  "Barbaresco",
+  "Cerca de Alba, Barbaresco DOCG se elabora exclusivamente con nebbiolo. Sus vinos comparten con Barolo rasgos aromáticos y una estructura de guarda, sin perder su propia identidad.",
+  "Los viñedos se reparten entre Barbaresco, Neive, Treiso y parte de Alba. Los suelos margosos y las distintas orientaciones dan expresiones diversas. Asili, Rabajà y Montefico son menciones geográficas reputadas. Gaja, Bruno Giacosa y Produttori del Barbaresco interpretan el terruño de formas distintas.",
+  "Apreciamos la precisión floral, la frescura y la persistencia. La fama de finura de estos vinos no debe ocultar la estructura de algunas cuvées. La elección del productor, el paraje y la añada sigue siendo decisiva.",
+  "https://www.langhevini.it/en/le-denominazioni-tutelate-dal-consorzio/barbaresco-docg/"
+ ],
+ "barbaresco-docg": [
+  "Barbaresco DOCG",
+  "Barbaresco DOCG ofrece nebbiolos refinados y complejos, a menudo más accesibles en su juventud que los barolos y con excelente potencial de guarda."
+ ],
+ "ribera-del-duero": [
+  "Ribera del Duero",
+  "Ribera del Duero es una de las denominaciones más prestigiosas de España. A lo largo del Duero produce tintos profundos, estructurados y elegantes, principalmente de tempranillo."
+ ],
+ "ribera-del-duero-do": [
+  "Ribera del Duero DO",
+  "Ribera del Duero DO reúne algunas de las bodegas más codiciadas de España. La altitud, los contrastes térmicos y la variedad de suelos dan vinos concentrados, precisos y de larga guarda."
+ ],
+ "rioja": [
+  "Rioja",
+  "En el norte de España, Rioja comprende Rioja Alta, Rioja Alavesa y Rioja Oriental. La tempranillo domina los tintos, cuya diversidad también debe mucho a la garnacha, la graciano y la mazuelo. La denominación produce asimismo blancos y rosados.",
+  "Las influencias atlánticas y mediterráneas, las altitudes y los suelos explican la diversidad de perfiles. Las menciones Crianza, Reserva y Gran Reserva responden a requisitos reglamentarios de envejecimiento. López de Heredia, La Rioja Alta y Marqués de Murrieta ilustran distintas tradiciones de elaboración.",
+  "Apreciamos la frescura, la finura de la fruta y una crianza bien integrada. La mención Gran Reserva no basta para definir estilo o calidad. El terruño, la bodega y la añada siguen siendo esenciales.",
+  "https://riojawine.com/es/zona-de-produccion/"
+ ],
+ "rioja-doca": [
+  "Rioja DOCa",
+  "Rioja DOCa cuenta con el máximo reconocimiento normativo en España. Sus vinos combinan tradición, finura y una notable capacidad de envejecimiento."
+ ],
+ "priorat": [
+  "Priorat",
+  "En plena Cataluña, el Priorat destaca por sus escarpadas laderas y sus suelos de pizarra, conocidos como llicorella. La garnacha y la cariñena protagonizan unos tintos cuya expresión varía según el pueblo y la parcela.",
+  "Los suelos pedregosos, las escasas reservas de agua y las distintas orientaciones influyen en la maduración. La tradición vitícola de la cartuja de Scala Dei precede en varios siglos al renacimiento contemporáneo del viñedo. Destacan Álvaro Palacios, Clos Mogador y Mas Doix.",
+  "Buscamos vinos cuya concentración respete la frescura y la finura de los taninos. Las viñas viejas y la variedad de parajes ofrecen comparaciones especialmente interesantes.",
+  "https://www.doqpriorat.org/es/variedades/"
+ ],
+ "priorat-doca": [
+  "Priorat DOCa",
+  "Priorat DOCa es una de las dos denominaciones españolas con el máximo nivel de clasificación. Produce vinos potentes, complejos y codiciados."
+ ],
+ "castille-et-leon": [
+  "Castilla y León",
+  "Castilla y León es una extensa región vitícola del noroeste de España. Alberga terruños prestigiosos y algunos de los vinos más buscados del país."
+ ],
+ "castilla-y-leon": [
+  "Castilla y León",
+  "Castilla y León reúne un mosaico de terruños de altitud que dan tintos de carácter, a menudo de tempranillo."
+ ],
+ "castilla-y-leon-vt": [
+  "Castilla y León VT",
+  "La mención Castilla y León VT ofrece gran libertad creativa. Acoge vinos de renombre internacional elaborados fuera del marco de una denominación clásica."
+ ],
+ "toro": [
+  "Toro",
+  "A orillas del Duero, entre Zamora y Valladolid, Toro tiene un clima continental de veranos cálidos e inviernos fríos. La tinta de Toro, expresión local de la tempranillo, define su identidad vitícola.",
+  "Los suelos arenosos, pedregosos o arcillosos y los cambios de altitud contribuyen a la diversidad de los vinos. Algunas parcelas antiguas conservan cepas en pie franco. Numanthia, Pintia y San Román son referentes de la denominación.",
+  "Preferimos los toros cuya densidad viene acompañada de frescura y taninos bien trabajados. Compararlos con los vinos de Ribera del Duero permite entender las distintas expresiones de la tempranillo en el valle del Duero.",
+  "https://www.dotoro.com/situacion/"
+ ],
+ "toro-do": [
+  "Toro DO",
+  "Toro DO destaca por sus tintos intensos, estructurados y aptos para la guarda, nacidos en las altas mesetas de Castilla y León."
+ ],
+ "rias-baixas": [
+  "Rías Baixas",
+  "En el suroeste de Galicia, Rías Baixas recibe una marcada influencia atlántica. La albariño da blancos cuya frescura y diversidad aromática reflejan las condiciones de cada zona.",
+  "Las lluvias, los suelos a menudo graníticos y la proximidad del mar marcan el viñedo. Val do Salnés, O Rosal y Condado do Tea ilustran la diversidad de subzonas. Pazo de Señorans, Do Ferreiro y Zárate son referentes para explorar las distintas expresiones del albariño.",
+  "Apreciamos blancos precisos, con acidez y persistencia. Algunas crianzas sobre lías aportan textura y favorecen una evolución interesante en botella. La frescura es compatible con la profundidad.",
+  "https://doriasbaixas.com/terroir-rias-baixas-un-paraiso-natural/"
+ ],
+ "rias-baixas-do": [
+  "Rías Baixas DO",
+  "Rías Baixas DO goza de fama mundial por sus albariños vivos, salinos y expresivos."
+ ],
+ "cote-rotie": [
+  "Côte-Rôtie",
+  "Côte-Rôtie es una de las denominaciones más prestigiosas del Ródano septentrional. Sus laderas escarpadas dan syrahs profundos, elegantes y complejos, con una notable capacidad de envejecimiento."
+ ],
+ "champagne": [
+  "Champagne",
+  "Champagne es una de las regiones vitícolas más prestigiosas del mundo. Sus espumosos excepcionales nacen de terruños singulares y del saber hacer de casas y viticultores emblemáticos."
+ ],
+ "napa-valley": [
+  "Napa Valley",
+  "Napa Valley es una de las regiones vitícolas más prestigiosas de Estados Unidos. Su clima, la diversidad de suelos y la experiencia de sus viticultores han dado cabernets sauvignons de fama mundial."
+ ],
+ "napa-valley-ava": [
+  "Napa Valley AVA",
+  "Napa Valley AVA reúne algunas de las bodegas más célebres de California. Sus vinos combinan madurez, precisión, riqueza y un notable potencial de guarda."
+ ],
+ "oakville": [
+  "Oakville",
+  "En el corazón de Napa Valley, Oakville es una American Viticultural Area (AVA) conocida por sus cabernets sauvignons y ensamblajes bordeleses. La diversidad de suelos y orientaciones contribuye a la personalidad de sus vinos.",
+  "Los terrenos aluviales del valle y los suelos de las laderas ofrecen condiciones de maduración distintas. Robert Mondavi Winery y Screaming Eagle figuran entre las propiedades emblemáticas. Opus One tiene aquí su sede, aunque sus vinos se comercializan bajo la denominación Napa Valley.",
+  "Buscamos vinos que combinen madurez de la fruta, frescura y precisión tánica. La ubicación de la bodega por sí sola no determina la denominación de la etiqueta.",
+  "https://napavintners.com/napa_valley/appellations/"
+ ],
+ "oakville-ava": [
+  "Oakville AVA",
+  "Oakville AVA ocupa una posición central en Napa Valley y alberga varias propiedades emblemáticas. Sus cabernets sauvignons destacan por su concentración y equilibrio."
+ ],
+ "rutherford": [
+  "Rutherford",
+  "Rutherford ocupa parte del centro de Napa Valley. Sus cabernets sauvignons suelen mostrar una textura tánica fina y una expresión aromática profunda.",
+  "Los depósitos aluviales y los suelos drenantes contribuyen a la diversidad del viñedo. La expresión Rutherford Dust evoca un rasgo sensorial asociado tradicionalmente a ciertos vinos de la zona, sin constituir un criterio normativo. Inglenook y Beaulieu Vineyard ilustran su historia vitícola.",
+  "Apreciamos los Rutherford cuya estructura acompaña a la fruta sin dominarla. La bodega, la parcela y la añada son decisivas para valorar su potencial de guarda.",
+  "https://napavintners.com/napa_valley/appellations/"
+ ],
+ "rutherford-ava": [
+  "Rutherford AVA",
+  "El clima cálido y los suelos de grava de Rutherford AVA favorecen a la cabernet sauvignon. Sus vinos combinan riqueza, profundidad y complejidad."
+ ],
+ "yountville": [
+  "Yountville",
+  "Yountville es una importante subregión de Napa Valley, donde las influencias frescas aportan equilibrio y finura a los vinos."
+ ],
+ "yountville-ava": [
+  "Yountville AVA",
+  "Yountville AVA produce vinos elegantes y equilibrados gracias a su clima templado y a la diversidad de sus suelos."
+ ],
+ "st-helena": [
+  "St. Helena",
+  "St. Helena, una de las zonas históricas de Napa Valley, cuenta con un clima cálido que favorece vinos ricos, maduros y estructurados."
+ ],
+ "st-helena-ava": [
+  "St. Helena AVA",
+  "St. Helena AVA es conocida por sus cabernets sauvignons generosos, profundos y aptos para la guarda."
+ ],
+ "stags-leap-district": [
+  "Stags Leap District",
+  "En la vertiente oriental de Napa Valley, Stags Leap District destaca por sus cabernets sauvignons de gran intensidad aromática y finura tánica.",
+  "El relieve rocoso, los suelos volcánicos y aluviales y las corrientes frescas del sur contribuyen a la diversidad de los vinos. El cabernet sauvignon de Stag’s Leap Wine Cellars hizo historia en el Juicio de París de 1976.",
+  "Buscamos equilibrio entre profundidad, frescura y textura sedosa. La comparación con Oakville y Rutherford ayuda a entender la diversidad de la cabernet sauvignon en Napa Valley.",
+  "https://napavintners.com/napa_valley/appellations/"
+ ],
+ "stags-leap-district-ava": [
+  "Stags Leap District AVA",
+  "El singular terruño de Stags Leap District AVA produce cabernets sauvignons refinados, estructurados y elegantes."
+ ],
+ "californie": [
+  "California",
+  "California es la principal región vitícola de Estados Unidos. Su diversidad de climas y terruños permite producir vinos de altísimo nivel."
+ ],
+ "california": [
+  "California",
+  "California produce algunos de los vinos más prestigiosos de Estados Unidos, especialmente en Napa Valley y Sonoma."
+ ],
+ "hermitage": [
+  "Hermitage",
+  "En la orilla izquierda del Ródano, en torno a Tain-l’Hermitage, esta denominación reconocida en 1937 reúne terruños contrastados. La syrah protagoniza los tintos y la marsanne y la roussanne los blancos. La diversidad de parajes explica en parte la riqueza de estilos de estos vinos de guarda.",
+  "La colina combina terrenos graníticos al oeste, cantos rodados en Le Méal y sectores más arcillosos al este. Les Bessards, Le Méal y Les Greffieux ilustran esta diversidad. Los tintos pueden añadir a la syrah una proporción limitada de marsanne o roussanne. Jean-Louis Chave, M. Chapoutier y Paul Jaboulet Aîné son nombres históricos. Hermitage y Crozes-Hermitage son denominaciones distintas.",
+  "Nos interesan por igual los blancos y los tintos. En los syrahs buscamos profundidad sostenida por la frescura y en los blancos equilibrio entre amplitud y precisión. Los vinos de paraje y los ensamblajes de distintas parcelas ofrecen dos lecturas complementarias de la colina, según la añada y el estilo de la bodega.",
+  "https://www.vins-rhone.com/fr/aoc-cru-des-cotes-du-rhone-hermitage"
+ ],
+ "cote-des-bar": [
+  "Côte des Bar",
+  "La Côte des Bar es la gran zona vitícola de Champagne en el departamento de Aube. Sus laderas y suelos calizos dan champanes de carácter, a menudo generosos, precisos y muy marcados por su terruño."
+ ],
+ "cornas": [
+  "Cornas",
+  "Reconocida en 1938, Cornas ocupa las laderas del municipio homónimo de Ardèche, en la orilla derecha del Ródano. La syrah es la única variedad autorizada. Sus tintos destacan por su densidad, carácter especiado y estructura tánica que invita a esperar.",
+  "Las viñas ocupan terrazas sobre suelos derivados principalmente de la descomposición del granito, con matices calcáreos y limosos. La orientación y el abrigo natural del relieve favorecen la maduración de la syrah. Auguste Clape, Thierry Allemand y Vincent Paris son referentes de Cornas. Los estilos varían según la parcela, la vinificación y la crianza.",
+  "Buscamos profundidad de fruta, frescura y taninos de calidad. La potencia por sí sola no basta. Importan la precisión aromática y el equilibrio final. Comparar Cornas con Côte-Rôtie o Hermitage ayuda a entender la diversidad de la syrah del norte del Ródano.",
+  "https://www.vins-rhone.com/fr/aoc-cru-des-cotes-du-rhone-cornas"
+ ],
+ "piemont": [
+  "Piamonte",
+  "El Piamonte es una de las grandes regiones vitícolas de Italia. Destaca por la nebbiolo y los grandes vinos de Barolo y Barbaresco, apreciados por su finura, complejidad y potencial de guarda."
+ ],
+ "sonoma": [
+  "Sonoma",
+  "Sonoma es una de las grandes regiones vitícolas californianas. La diversidad de climas y terruños permite elaborar vinos de gran nivel, desde pinots noirs y chardonnays hasta cabernets sauvignons de firme estructura."
+ ],
+ "chateauneuf-du-pape": [
+  "Châteauneuf-du-Pape",
+  "Châteauneuf-du-Pape es una de las denominaciones más célebres del Ródano meridional. La variedad de terruños y los ensamblajes dan vinos profundos, generosos, complejos y de notable longevidad."
+ ],
+ "saint-joseph": [
+  "Saint-Joseph",
+  "Saint-Joseph se extiende por la orilla derecha del Ródano. Produce sobre todo tintos de syrah y también blancos de marsanne y roussanne. Los mejores terruños combinan frescura, finura y profundidad."
+ ],
+ "vallee-de-la-marne": [
+  "Vallée de la Marne",
+  "La Vallée de la Marne es una de las grandes zonas vitícolas de Champagne. La pinot meunier comparte protagonismo con la pinot noir y la chardonnay y da vinos expresivos, afrutados y equilibrados."
+ ],
+ "gigondas": [
+  "Gigondas",
+  "Gigondas, a los pies de las Dentelles de Montmirail, es una importante denominación del Ródano meridional. Sus tintos, con predominio de garnacha, combinan potencia, relieve, frescura y buena capacidad de envejecimiento."
+ ],
+ "montagne-de-reims": [
+  "Montagne de Reims",
+  "La Montagne de Reims es una de las zonas más prestigiosas de Champagne. La pinot noir tiene un papel destacado en sus vinos estructurados, profundos y elegantes, procedentes de pueblos de fama mundial."
+ ],
+ "cote-des-blancs": [
+  "Côte des Blancs",
+  "La Côte des Blancs es un terruño emblemático de Champagne, célebre por sus suelos de creta y sus grandes chardonnays. Sus vinos destacan por la finura, la tensión, la mineralidad y su notable capacidad de envejecimiento."
+ ]
+}

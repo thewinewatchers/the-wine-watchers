@@ -1,9 +1,15 @@
+import { showEs, publicEs, links } from "@/lib/seoTww";
+import {translated} from "@/lib/seoVins";
+import {bodega,zona} from "./es/rutas";
+import {blogPosts as articles} from "./es/blog/blogPosts";
+import areas from "./es/zonas.json";
 import type { MetadataRoute } from "next";
 import { blogPosts } from "@/app/blog/blogPosts";
 
 const siteUrl = "https://www.thewinewatchers.com";
 
 type SitemapWine = {
+  id:string; packaging:string|null; bottle_size:string|null;
   slug: string | null;
   producer: string | null;
   vintage: string | number | null;
@@ -230,7 +236,7 @@ async function getSitemapWines(): Promise<SitemapWine[]> {
   const pageSize = 500;
   for (let offset = 0; ; offset += pageSize) {
     const response = await fetch(
-      `${supabaseUrl}/rest/v1/wines?or=(hidden_from_site.eq.false,hidden_from_site.is.null)&slug=not.is.null&select=slug,producer,vintage,appellation&order=id.asc&offset=${offset}&limit=${pageSize}`,
+      `${supabaseUrl}/rest/v1/wines?or=(hidden_from_site.eq.false,hidden_from_site.is.null)&slug=not.is.null&select=${showEs?"id,packaging,bottle_size,":""}slug,producer,vintage,appellation&order=id.asc&offset=${offset}&limit=${pageSize}`,
       { headers: { apikey: supabaseKey, Authorization: `Bearer ${supabaseKey}` }, next: { revalidate: 3600 } }
     );
     if (!response.ok) throw new Error(`Erreur sitemap Supabase : ${response.status}`);
@@ -272,5 +278,36 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const pagesBlog: MetadataRoute.Sitemap = blogPosts.map((post) => ({
     url: `${siteUrl}/blog/${post.slug}`, changeFrequency: "monthly", priority: 0.75,
   }));
-  return [...pagesPrincipales, ...pagesAppellations, ...pagesProducteurs, ...pagesMillesimes, ...pagesVins, ...pagesBlog];
+  const french:MetadataRoute.Sitemap = [...pagesPrincipales, ...pagesAppellations, ...pagesProducteurs, ...pagesMillesimes, ...pagesVins, ...pagesBlog];
+
+  if(!publicEs && process.env.NODE_ENV!=="development")return french;
+  const paths=new Set(["/","/boutique","/millesimes","/blog","/a-propos","/contact"]);
+  const active=await fetch(process.env.NEXT_PUBLIC_SUPABASE_URL+"/rest/v1/site_pages?select=slug&is_active=eq.true",{
+    headers:{apikey:process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,Authorization:"Bearer "+process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY},next:{revalidate:3600}
+  });
+  if(active.ok){
+    for(const entry of await active.json()){
+      if(["livraison","mentions-legales","politique-de-confidentialite","politique-cookies","conditions-generales-de-vente"].includes(entry.slug))paths.add("/"+entry.slug)
+    }
+  }
+  for(const a of articles)if(blogPosts.some(p=>p.slug===a.slug))paths.add("/blog/"+a.slug)
+  for(const w of wines.filter(translated)){
+    paths.add("/boutique/vin/"+w.slug)
+    const year=normalizeVintage(w.vintage),producer=bodega(w.producer),area=zona(w.appellation)
+    if(year)paths.add("/millesime/"+year)
+    if(producer)paths.add("/producteur/"+producer)
+    if(area&&area!=="clos-de-vougeot"&&zona(area)===area)paths.add("/appellation/"+area)
+  }
+  for(const area of Object.keys(areas))if(area!=="clos-de-vougeot")paths.add("/appellation/"+area)
+  const result=new Map<string,MetadataRoute.Sitemap[number]>()
+  for(const page of french)result.set(new URL(page.url).pathname,page)
+  for(const path of paths){
+    if(path==="/contact"||path==="/conditions-generales-de-vente")result.set(path,{url:siteUrl+path})
+    const original=result.get(path)
+    const {languages,canonical}=links(path,true,!!original)
+    const alternates=languages?{languages}:undefined
+    if(original&&alternates)result.set(path,{...original,url:siteUrl+path,alternates})
+    result.set("/es"+path,{url:canonical,alternates})
+  }
+  return Array.from(result.values())
 }

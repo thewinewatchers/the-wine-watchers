@@ -1,3 +1,4 @@
+import { esMarker, bankEs } from "@/lib/twwLocale";
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 function database() {
@@ -370,6 +371,7 @@ console.log("===== API ORDERS TWW =====");
     }
 
     const body = await request.json();
+    const spanish = body?.locale === "es";
 
     const { customer, paymentMethod, deliveryMethod } = body;
     let cart: CartItem[] = body.cart;
@@ -378,6 +380,10 @@ console.log("===== API ORDERS TWW =====");
 
     const selectedPaymentMethod: PaymentMethod =
       paymentMethod === "card" ? "card" : "bank_transfer";
+
+    if (spanish && selectedPaymentMethod === "card" && process.env.NODE_ENV === "development" && !/^(sk|rk)_test_/.test(process.env.STRIPE_SECRET_KEY || "")) {
+      return NextResponse.json({error:"Stripe en modo de prueba no configurado."},{status:409});
+    }
 
     const selectedDeliveryMethod: DeliveryMethod =
       deliveryMethod === "delivery" ? "delivery" : "pickup";
@@ -552,6 +558,7 @@ console.log("===== API ORDERS TWW =====");
       "Mode retrait / livraison :",
       deliveryLabel,
       safeDeliveryNote,
+      spanish ? esMarker : "",
     ]
       .filter(Boolean)
       .join("\n");
@@ -636,6 +643,7 @@ console.log("===== API ORDERS TWW =====");
       .eq("status", "open");
 
     try { emailDiagnostic = await sendOrderEmails({
+      spanish,
       orderId,
       customerFirstName: customer.firstName,
       customerLastName: customer.lastName,
@@ -688,7 +696,7 @@ console.log("===== API ORDERS TWW =====");
       vatNote: vatCalculation.vatNote,
 
       paymentMethod: selectedPaymentMethod,
-      bankTransferInstructions,
+      bankTransferInstructions: spanish && bankTransferInstructions ? bankEs(bankTransferInstructions) : bankTransferInstructions,
 
       emailDiagnostic,
     });

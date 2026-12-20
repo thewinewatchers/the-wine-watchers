@@ -1,3 +1,4 @@
+import { bankEs, shippingEs, vatEs, euros } from "@/lib/twwLocale";
 import { Resend } from "resend";
 
 type SendOrderEmailItem = {
@@ -8,6 +9,7 @@ type SendOrderEmailItem = {
 };
 
 type SendOrderEmailsParams = {
+  spanish?: boolean;
   orderId: string;
   customerFirstName: string;
   customerLastName: string;
@@ -100,6 +102,7 @@ function logResendResult(label: string, result: unknown) {
 }
 
 export async function sendOrderEmails({
+  spanish=false,
   orderId,
   customerFirstName,
   customerLastName,
@@ -198,7 +201,26 @@ export async function sendOrderEmails({
         ? "Virement bancaire"
         : "Carte bancaire";
 
-    const clientResult = await resend.emails.send({
+    const feeEs = deliveryFeeLabel==="Gratuit"?"Gratis":deliveryFeeLabel==="Facturation différée"?"Facturación aplazada":euros(Math.round((totalExclVat-winesTotalExclVat)*100)/100)+" sin IVA";
+    const textEs=spanish ? [
+      "Hola, "+customerFirstName+":",
+      "Gracias por tu pedido en The Wine Watchers. Hemos registrado tu pedido y el pago está pendiente.",
+      "Referencia del pedido: "+orderId,
+      [customerFirstName+" "+customerLastName,companyName,vatNumber?"NIF-IVA: "+vatNumber:""].filter(Boolean).join("\n"),
+      "Vinos del pedido",
+      ...items.map(w=>w.wine_name+"\nCantidad: "+w.quantity+" · Precio unitario sin IVA: "+euros(w.unit_price)+" · Total sin IVA: "+euros(w.total_price)),
+      "Vinos sin IVA: "+euros(winesTotalExclVat),
+      shippingEs(deliveryLabel)+"\n"+shippingEs(safeDeliveryNote),
+      ["Gastos de envío al hacer el pedido: "+feeEs,"Base imponible: "+euros(totalExclVat),"IVA: "+euros(vatAmount),"Total a pagar ahora: "+euros(finalTotalToPay),vatEs(vatNote)].join("\n"),
+      selectedPaymentMethod==="card"?"Pago con tarjeta a través de Stripe. Este mensaje no acredita el pago.":"Pago por transferencia bancaria",
+      bankTransferInstructions?bankEs(bankTransferInstructions):"",
+      "Si tienes alguna pregunta, escríbenos a contact@thewinewatchers.com.",
+      "The Wine Watchers SL"
+    ].filter(Boolean).join("\n\n") : "";
+    const clientResult = await resend.emails.send(spanish ? {
+      from:emailFrom,to:customerEmail,subject:"Pedido recibido - "+orderId,text:textEs,
+      html:'<div lang="es" style="font:16px/1.6 Arial;color:#24110d;max-width:680px;margin:auto;padding:24px"><h1 style="font:28px Georgia;color:#591c24">Pedido recibido</h1>'+nl2br(textEs)+'</div>'
+    } : {
       from: emailFrom,
       to: customerEmail,
       subject: `Confirmation de commande - ${orderId}`,

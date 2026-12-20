@@ -1,3 +1,4 @@
+import { links } from "@/lib/seoTww";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { createClient } from "@supabase/supabase-js";
@@ -11,9 +12,7 @@ export const metadata: Metadata = {
   title: "Millésimes des grands vins | The Wine Watchers",
   description:
     "Découvrez les grands vins disponibles chez The Wine Watchers, classés par millésime : Bordeaux, Bourgogne, Rhône, Italie, Espagne et grands vins du monde.",
-  alternates: {
-    canonical: `${SITE_URL}/millesimes`,
-  },
+  alternates: links("/millesimes"),
   openGraph: {
     title: "Millésimes des grands vins | The Wine Watchers",
     description:

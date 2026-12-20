@@ -1,3 +1,5 @@
+import { spanishOrder } from "@/lib/twwLocale";
+import {documentEs} from "@/lib/twwDocument";
 import { NextResponse } from "next/server";
 import { jsPDF } from "jspdf";
 import { existsSync, readFileSync } from "fs";
@@ -148,6 +150,7 @@ export async function GET(
       );
     }
 
+    if (!access.admin && (spanishOrder(order.customer_comment) || new URL(request.url).searchParams.get("lang")==="es")) return documentEs(order,items||[]);
     const invoiceNumber = getInvoiceNumber(order);
     const logo = getLogoData();
 

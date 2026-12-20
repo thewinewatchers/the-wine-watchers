@@ -1,3 +1,4 @@
+import { links } from "@/lib/seoTww";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { blogPosts } from "./blogPosts";
@@ -9,7 +10,7 @@ const description =
 export const metadata: Metadata = {
   title,
   description,
-  alternates: { canonical: "/blog" },
+  alternates: links("/blog"),
   openGraph: {
     type: "website",
     locale: "fr_FR",

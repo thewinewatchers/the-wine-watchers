@@ -1,3 +1,4 @@
+import { links } from "@/lib/seoTww";
 import type { Metadata } from "next";
 
 const SITE_URL = "https://www.thewinewatchers.com";
@@ -6,9 +7,7 @@ export const metadata: Metadata = {
   title: "Contact & recherche personnalisée | The Wine Watchers",
   description:
     "Contactez The Wine Watchers pour une recherche personnalisée de grands vins, millésimes rares, allocations et bouteilles de collection.",
-  alternates: {
-    canonical: `${SITE_URL}/contact`,
-  },
+  alternates: links("/contact"),
   openGraph: {
     title: "Contact & recherche personnalisée | The Wine Watchers",
     description:
