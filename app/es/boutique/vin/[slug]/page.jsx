@@ -17,11 +17,15 @@ export async function generateMetadata({params}){
  const name=wine.name||row.name
  const text=String(wine.seo_description||wine.description||"").replace(/<[^>]*>|[#*]/g," ").replace(/\s+/g," ").trim()
  const desc=text.length>165?text.slice(0,162).replace(/\s+\S*$/,"")+"…":text
- return infoEs("/boutique/vin/"+row.slug,wine.seo_title||name+" | The Wine Watchers",desc||("Descubre "+name+". Consulta su origen, formato y disponibilidad en The Wine Watchers."))
+ const metadata=infoEs("/boutique/vin/"+row.slug,wine.seo_title||name+" | The Wine Watchers",desc||("Descubre "+name+". Consulta su origen, formato y disponibilidad en The Wine Watchers."),row.esTranslated)
+ return row.esTranslated?metadata:{...metadata,robots:{index:false,follow:true}}
 }
 export default async function Page({params}){
  if(!showEs)notFound()
  const row=await getRow((await params).slug)
- const {es,...live}=row
- return <Ficha key={live.id} initialWine={{...es,...live,name:es.name}}/>
+ const {es,esTranslated,...live}=row
+ return <>
+ {!esTranslated&&<aside className="mx-auto max-w-7xl px-6 pt-5 text-sm text-stone-600">La ficha detallada en español está en preparación. <a className="underline" href={"/boutique/vin/"+live.slug}>Consultar la ficha completa en francés.</a></aside>}
+ <Ficha key={live.id} initialWine={{...es,...live,name:es.name}}/>
+ </>
 }

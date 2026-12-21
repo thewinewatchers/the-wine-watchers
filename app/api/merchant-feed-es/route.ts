@@ -1,6 +1,8 @@
-﻿import { NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import textes from "@/app/es/textes.json";
+import { eligible, resolveSpanishText } from "@/lib/esTranslations";
+import type { SpanishText } from "@/lib/esTranslations";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -20,26 +22,8 @@ type Wine = {
   packaging: string | null;
   image: string | null;
   hidden_from_site: boolean | null;
+  es_translation?: unknown;
 };
-
-type SpanishText = {
-  name?: string | null;
-  region?: string | null;
-  classification?: string | null;
-  color?: string | null;
-  country?: string | null;
-  description?: string | null;
-  nose?: string | null;
-  palate?: string | null;
-};
-
-type Translation = {
-  size: string | null;
-  pack: string | null;
-  es?: SpanishText | null;
-};
-
-const dictionary = textes as unknown as Record<string, Translation>;
 
 function parseNumber(value: number | string | null): number {
   if (value === null || value === undefined) return NaN;
@@ -92,20 +76,7 @@ function absoluteUrl(value: string | null): string | null {
 }
 
 function spanishText(wine: Wine): SpanishText | null {
-  if (
-    (wine.hidden_from_site !== false && wine.hidden_from_site !== null) ||
-    !/^[a-z0-9-]+$/.test(wine.slug || "")
-  ) {
-    return null;
-  }
-
-  const t = dictionary[String(wine.id)];
-
-  if (!t?.es || t.pack !== wine.packaging || t.size !== wine.bottle_size) {
-    return null;
-  }
-
-  return t.es;
+  return eligible(wine) ? resolveSpanishText(wine, textes) : null;
 }
 
 function packagingEs(value: string | null): string {
@@ -168,7 +139,7 @@ async function getWines(): Promise<Wine[]> {
   for (let start = 0; ; start += pageSize) {
     const { data, error } = await supabase
       .from("wines")
-      .select("id,slug,name,producer,price,stock,weight_kg,bottle_size,packaging,image,hidden_from_site")
+      .select("id,slug,name,producer,price,stock,weight_kg,bottle_size,packaging,image,hidden_from_site,es_translation")
       .order("id", { ascending: true })
       .range(start, start + pageSize - 1);
 

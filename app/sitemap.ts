@@ -1,5 +1,6 @@
 import { showEs, publicEs, links } from "@/lib/seoTww";
-import {translated} from "@/lib/seoVins";
+import {hasSpanishTranslation} from "@/lib/esTranslations";
+import textes from "./es/textes.json";
 import {bodega,zona} from "./es/rutas";
 import {blogPosts as articles} from "./es/blog/blogPosts";
 import areas from "./es/zonas.json";
@@ -9,7 +10,7 @@ import { blogPosts } from "@/app/blog/blogPosts";
 const siteUrl = "https://www.thewinewatchers.com";
 
 type SitemapWine = {
-  id:string; packaging:string|null; bottle_size:string|null;
+  id:string; packaging:string|null; bottle_size:string|null; es_translation?:unknown;
   slug: string | null;
   producer: string | null;
   vintage: string | number | null;
@@ -236,7 +237,7 @@ async function getSitemapWines(): Promise<SitemapWine[]> {
   const pageSize = 500;
   for (let offset = 0; ; offset += pageSize) {
     const response = await fetch(
-      `${supabaseUrl}/rest/v1/wines?or=(hidden_from_site.eq.false,hidden_from_site.is.null)&slug=not.is.null&select=${showEs?"id,packaging,bottle_size,":""}slug,producer,vintage,appellation&order=id.asc&offset=${offset}&limit=${pageSize}`,
+      `${supabaseUrl}/rest/v1/wines?or=(hidden_from_site.eq.false,hidden_from_site.is.null)&slug=not.is.null&select=${showEs?"id,packaging,bottle_size,es_translation,":""}slug,producer,vintage,appellation&order=id.asc&offset=${offset}&limit=${pageSize}`,
       { headers: { apikey: supabaseKey, Authorization: `Bearer ${supabaseKey}` }, next: { revalidate: 3600 } }
     );
     if (!response.ok) throw new Error(`Erreur sitemap Supabase : ${response.status}`);
@@ -291,7 +292,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     }
   }
   for(const a of articles)if(blogPosts.some(p=>p.slug===a.slug))paths.add("/blog/"+a.slug)
-  for(const w of wines.filter(translated)){
+  for(const w of wines.filter(w=>hasSpanishTranslation(w,textes))){
     paths.add("/boutique/vin/"+w.slug)
     const year=normalizeVintage(w.vintage),producer=bodega(w.producer),area=zona(w.appellation)
     if(year)paths.add("/millesime/"+year)

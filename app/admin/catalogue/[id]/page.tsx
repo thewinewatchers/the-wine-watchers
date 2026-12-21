@@ -675,6 +675,9 @@ export default function AdminEditWinePage() {
           >
             Voir la fiche
           </Link>
+          <Link href={`/admin/catalogue/${wineId}/espagnol`} className="ml-3 inline-flex rounded-full border border-[#8a6a2f] px-5 py-2 text-sm font-medium text-[#8a6a2f] hover:bg-[#8a6a2f] hover:text-white">
+            Fiche espagnole
+          </Link>
         </div>
 
         <section className="mt-8 grid gap-6 lg:grid-cols-[0.9fr_1.1fr]">

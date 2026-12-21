@@ -1,11 +1,13 @@
+import {eligible,resolveSpanishText,basicSpanishText} from "../../lib/esTranslations"
 export function merge(rows,dict){
  const result=[], seen=new Set()
  for(const w of rows){
-  const t=dict[w.id]
-  if(!t?.es || w.hidden_from_site!==false && w.hidden_from_site!==null || !/^[a-z0-9-]+$/.test(w.slug||'') || t.pack!==w.packaging || t.size!==w.bottle_size)continue
+  if(!eligible(w))continue
   if(seen.has(w.slug))throw Error('Slug duplicado')
   seen.add(w.slug)
-  result.push({...w,es:t.es})
+  const es=resolveSpanishText(w,dict)
+  const {es_translation,region,country,color,...live}=w
+  result.push({...live,es:es||basicSpanishText(w),esTranslated:!!es})
  }
  return result
 }
@@ -20,13 +22,13 @@ export async function catalogue(dict,slug){
  const rows=[]
  for(let offset=0;offset<10000;){
   const url=new URL('/rest/v1/wines',base)
-  url.search=new URLSearchParams({select:'id,slug,name,producer,appellation,vintage,packaging,bottle_size,stock,price,image,hidden_from_site,category,compare_at_price,rating,additional_images',or:'(hidden_from_site.eq.false,hidden_from_site.is.null)',order:'id.asc',limit:'500',offset:String(offset),...(slug?{slug:'eq.'+slug}:{})}).toString()
+  url.search=new URLSearchParams({select:'id,slug,name,producer,appellation,vintage,packaging,bottle_size,stock,price,image,hidden_from_site,category,compare_at_price,region,country,color,es_translation,rating,additional_images',or:'(hidden_from_site.eq.false,hidden_from_site.is.null)',order:'id.asc',limit:'500',offset:String(offset),...(slug?{slug:'eq.'+slug}:{})}).toString()
   const get=()=>fetch(url,{headers:{apikey:key,Authorization:'Bearer '+key},cache:'no-store'})
   let res=await get()
   if(res.status===400){
    const info=await res.clone().json().catch(()=>({}))
    if(info.code==='42703'||info.code==='PGRST204'){
-    url.searchParams.set('select','id,slug,name,producer,appellation,vintage,packaging,bottle_size,stock,price,image,hidden_from_site,category,compare_at_price')
+    url.searchParams.set('select','id,slug,name,producer,appellation,vintage,packaging,bottle_size,stock,price,image,hidden_from_site,category,compare_at_price,region,country,color,es_translation')
     res=await get()
    }
   }
