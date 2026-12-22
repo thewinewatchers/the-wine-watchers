@@ -1,5 +1,8 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
+import { planTranslation, executeTranslation, unchanged } from "@/lib/esTranslationAuto";
+
+export const maxDuration = 180;
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY!;
@@ -109,7 +112,10 @@ async function syncCatalogueReferences(payload: Record<string, unknown>) {
 export async function POST(request: Request) {
   try {
     const body = (await request.json()) as Record<string, unknown>;
-    const payload = normalizeWinePayload(body);
+    const payload:Record<string,unknown> = normalizeWinePayload(body);
+    delete payload.es_translation;
+    const translationJob=planTranslation(null,payload);
+    if(translationJob)payload.es_translation=translationJob.pending;
 
     await syncCatalogueReferences(payload);
 
@@ -126,9 +132,11 @@ export async function POST(request: Request) {
       );
     }
 
+    const translation=translationJob?await executeTranslation(supabaseAdmin,String(data.id),translationJob):unchanged;
     return NextResponse.json({
       success: true,
       wine: data,
+      translation,
     });
   } catch (error) {
     return NextResponse.json(

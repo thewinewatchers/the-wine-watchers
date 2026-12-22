@@ -36,15 +36,21 @@ export function completeSpanishText(es:SpanishText){
 }
 function matching(w:Row,raw:unknown,requireComplete:boolean):SpanishText|null {
  if(!raw || typeof raw!=="object" || Array.isArray(raw))return null;
- const t=raw as Partial<Translation>;
+ const t=raw as Partial<Translation> & {legacyApproved?:boolean};
  if(t.pack!==(w.packaging??null)||t.size!==(w.bottle_size??null)||!t.es)return null;
  // Legacy translations retain their original publication eligibility.
  if(!requireComplete)return t.es;
  const es=normalizeSpanishText(t.es);
- return es&&completeSpanishText(es)?es:null;
+ return es&&(completeSpanishText(es)||(t.legacyApproved===true&&!!es.name))?es:null;
 }
 export function resolveSpanishText(w:Row,dict:Record<string,unknown>):SpanishText|null{
- return matching(w,w.es_translation,true) ?? matching(w,dict[String(w.id)],false);
+ const dynamic=matching(w,w.es_translation,true);
+ if(dynamic)return dynamic;
+ const stored=w.es_translation as (Partial<Translation>&{sync?:unknown})|null|undefined;
+ // An intentionally incomplete automatically synchronized fiche must not
+ // silently fall back to obsolete French-derived copy from the old static file.
+ if(stored?.sync && stored.pack===(w.packaging??null) && stored.size===(w.bottle_size??null))return null;
+ return matching(w,dict[String(w.id)],false);
 }
 export function hasSpanishTranslation(w:Row,dict:Record<string,unknown>){
  return eligible(w)&&!!resolveSpanishText(w,dict);

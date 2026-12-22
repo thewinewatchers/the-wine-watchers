@@ -901,28 +901,32 @@ function AdminCatalogueContent() {
       meta_content: form.meta_content.trim() || null,
     };
 
-    const response = await fetch("/api/admin/wines", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(payload),
-    });
+    try {
+      const response = await fetch("/api/admin/wines", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(payload),
+      });
 
-    const result = await response.json();
+      const result = await response.json().catch(()=>({error:`Réponse serveur non valide (HTTP ${response.status}).`}));
 
-    if (!response.ok) {
-      setErrorMessage(
-        result?.details || result?.error || "Erreur lors de l’enregistrement."
-      );
+      if (!response.ok || !result?.success) {
+        setErrorMessage(
+          result?.details || result?.error || "Erreur lors de l’enregistrement."
+        );
+        return;
+      }
+
+      setSuccessMessage("Vin enregistré dans Supabase. "+(result.translation?.message||""));
+      setForm(emptyForm);
+      await Promise.all([loadWines(), loadCatalogueReferences()]);
+    } catch {
+      setErrorMessage("Connexion interrompue. Vérifie le catalogue avant de recréer le vin.");
+    } finally {
       setSaving(false);
-      return;
     }
-
-    setSuccessMessage("Vin enregistré dans Supabase.");
-    setForm(emptyForm);
-    await Promise.all([loadWines(), loadCatalogueReferences()]);
-    setSaving(false);
   }
 
   return (
@@ -1123,7 +1127,7 @@ function AdminCatalogueContent() {
               disabled={saving}
               className="mt-6 w-full rounded-full bg-black px-6 py-4 text-sm font-semibold uppercase tracking-[0.22em] text-white hover:bg-[#8a6a2f] disabled:bg-neutral-400"
             >
-              {saving ? "Enregistrement..." : "Enregistrer dans Supabase"}
+              {saving ? "Enregistrement FR / traduction ES…" : "Enregistrer dans Supabase"}
             </button>
           </form>
 

@@ -3,6 +3,9 @@ import { createClient } from "@supabase/supabase-js";
 import { ADMIN_COOKIE_NAME, verifyAdminSession } from "@/lib/adminAuth";
 import { basicSpanishText, completeSpanishText, normalizeSpanishText, resolveSpanishText } from "@/lib/esTranslations";
 import textes from "@/app/es/textes.json";
+import { planTranslation, executeTranslation } from "@/lib/esTranslationAuto";
+
+export const maxDuration=180;
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -28,7 +31,7 @@ export async function GET(req:NextRequest,{params}:Context){
   const {es_translation,...wine}=row;
   const actual=resolveSpanishText(row,textes);
   const stored=normalizeSpanishText(es_translation?.es);
-  return reply({wine,es:stored??actual??basicSpanishText(row),translated:!!actual,stored:!!stored});
+  return reply({wine,es:stored??actual??basicSpanishText(row),translated:!!actual,stored:!!stored,pending:es_translation?.sync?.pending===true});
  }catch(error){console.error("Lecture traduction ES",error);return reply({error:"Impossible de charger la fiche espagnole."},500);}
 }
 export async function POST(req:NextRequest,{params}:Context){
@@ -42,6 +45,18 @@ export async function POST(req:NextRequest,{params}:Context){
   let body;
   try {body=JSON.parse(raw);} catch {return reply({error:"JSON invalide."},400);}
   if(!body||typeof body!=="object")return reply({error:"Requête invalide."},400);
+  if(body.action==="sync"){
+   const db=database();
+   const {data:current,error}=await db.from("wines").select("*").eq("id",id).maybeSingle();
+   if(error)throw error;
+   if(!current)return reply({error:"Vin introuvable."},404);
+   const job=planTranslation(current,current,true);
+   if(!job)return reply({success:true,translation:{status:"unchanged",message:"Aucun texte à traduire."}});
+   const {error:prepareError}=await db.from("wines").update({es_translation:job.pending}).eq("id",id);
+   if(prepareError)throw prepareError;
+   const translation=await executeTranslation(db,id,job);
+   return reply({success:true,translation});
+  }
   const es=normalizeSpanishText(body.es);
   if(!es||!completeSpanishText(es))return reply({error:"Complète les champs obligatoires de la fiche espagnole."},400);
   const db=database();

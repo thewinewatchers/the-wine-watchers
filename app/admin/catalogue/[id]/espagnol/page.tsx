@@ -26,6 +26,7 @@ export default function SpanishWineAdmin(){
  const [error,setError]=useState("");
  const [success,setSuccess]=useState("");
  const [translated,setTranslated]=useState(false);
+ const [pending,setPending]=useState(false);
  const [json,setJson]=useState("");
  const loadForm=(es:SpanishText)=>{
   const values:Record<string,string>={};
@@ -38,7 +39,7 @@ export default function SpanishWineAdmin(){
   setLoading(true);setError("");setWine(null);
   fetch(`/api/admin/wines/${encodeURIComponent(id)}/espagnol`,{cache:"no-store"})
    .then(async r=>{const data=await r.json();if(!r.ok)throw Error(data.error||"Chargement impossible");return data;})
-   .then(data=>{if(active){setWine(data.wine);loadForm(data.es||{});setTranslated(data.translated);}})
+   .then(data=>{if(active){setWine(data.wine);loadForm(data.es||{});setTranslated(data.translated);setPending(data.pending===true);}})
    .catch(err=>{if(active)setError(err.message);})
    .finally(()=>{if(active)setLoading(false);});
   return()=>{active=false;};
@@ -58,6 +59,20 @@ export default function SpanishWineAdmin(){
    setSuccess("Textes chargés dans le formulaire. Enregistre pour les publier.");
   }catch{setError("JSON invalide. Les textes actuels sont conservés.");}
  }
+ async function synchronize(){
+  if(!wine||saving||!window.confirm("Retraduire tous les textes français de ce vin ? Cette action utilise l’API OpenAI et remplace les textes espagnols actuels."))return;
+  setSaving(true);setError("");setSuccess("");
+  try{
+   const url=`/api/admin/wines/${encodeURIComponent(id)}/espagnol`;
+   const r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"sync"})});
+   const result=await r.json();if(!r.ok||!result.success)throw Error(result.error||"Synchronisation impossible.");
+   const latest=await fetch(url,{cache:"no-store"});
+   const data=await latest.json();if(!latest.ok)throw Error(data.error||"Recharge la fiche.");
+   loadForm(data.es||{});setTranslated(data.translated);setPending(data.pending===true);
+   setSuccess(result.translation?.message||"Synchronisation terminée.");
+  }catch(err){setError(err instanceof Error?err.message:"Synchronisation impossible.");}
+  finally{setSaving(false);}
+ }
  async function save(){
   if(!wine||saving)return;
   setSaving(true);setError("");setSuccess("");
@@ -67,7 +82,7 @@ export default function SpanishWineAdmin(){
     body:JSON.stringify({slug:wine.slug,packaging:wine.packaging,bottle_size:wine.bottle_size,es:asSpanishText()})
    });
    const result=await r.json();if(!r.ok)throw Error(result.error||"Enregistrement impossible.");
-   setTranslated(true);setSuccess("Fiche espagnole enregistrée. Elle est disponible sans redéploiement.");
+   setTranslated(true);setPending(false);setSuccess("Fiche espagnole enregistrée. Elle est disponible sans redéploiement.");
   }catch(err){setError(err instanceof Error?err.message:"Enregistrement impossible.");}
   finally{setSaving(false);}
  }
@@ -80,7 +95,9 @@ export default function SpanishWineAdmin(){
     <h2 className="mt-4 font-serif text-2xl">{wine.name}</h2>
     <p className="mt-2 text-sm">{wine.packaging||"Conditionnement non renseigné"} · {wine.bottle_size||"Format non renseigné"} · <Link target="_blank" rel="noopener noreferrer" href={`/es/boutique/vin/${wine.slug}`} className="underline">Voir la fiche ES</Link></p>
     <p className="mt-3 text-sm font-medium">{translated?"Traduction disponible":"Traduction à compléter"}</p>
-    <p className="mt-3 text-sm text-stone-600">Le prix, le stock, les photos, le millésime et les autres données commerciales sont partagés avec la fiche française. Seuls les textes espagnols sont modifiés ici. Après une modification éditoriale en français, actualise leur traduction.</p>
+    <p className="mt-3 text-sm text-stone-600">Les données commerciales sont partagées. Les textes modifiés en français sont automatiquement traduits lors de leur enregistrement, avec l’API OpenAI. Tu peux conserver ou corriger les textes ici.</p>
+    {pending&&<p role="status" className="mt-3 text-sm text-amber-800">Traduction en attente. Un nouvel enregistrement FR reprendra les champs restants.</p>}
+    <button type="button" disabled={saving} onClick={()=>void synchronize()} className="mt-4 rounded-full border border-[#8a6a2f] px-5 py-2 text-sm text-[#8a6a2f] disabled:opacity-50">{saving?"Traitement…":"Synchroniser toute la fiche depuis le français"}</button>
     <details className="mt-6 rounded-xl border border-[#dfd0bc] bg-white p-4">
      <summary className="cursor-pointer font-medium">Importer une traduction complète (JSON)</summary>
      <p className="mt-2 text-sm text-stone-600">Colle le JSON produit par ton assistant, puis clique sur Charger. Vérifie les textes avant de les enregistrer.</p>

@@ -592,51 +592,54 @@ export default function AdminEditWinePage() {
       external_links: cleanText(form.external_links),
     };
 
-    const response = await fetch(`/api/admin/wines/${wineId}`, {
-      method: "PATCH",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(payload),
-    });
+    try {
+      const response = await fetch(`/api/admin/wines/${wineId}`, {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(payload),
+      });
 
-    const result = await response.json();
+      const result = await response.json().catch(()=>({error:`Réponse serveur non valide (HTTP ${response.status}).`}));
 
-    if (!response.ok) {
-      setErrorMessage(
-        result?.details ||
-          result?.error ||
-          "Erreur lors de la modification du vin."
+      if (!response.ok || !result?.success) {
+        setErrorMessage(
+          result?.details ||
+            result?.error ||
+            "Erreur lors de la modification du vin."
+        );
+
+        return;
+      }
+
+      setForm((previous) => ({
+        ...previous,
+        stock: String(result?.wine?.stock ?? parsedStock),
+        compare_at_price: parsePrice(
+          result?.wine?.compare_at_price ?? form.compare_at_price
+        ),
+        additional_images: parseImageArray(
+          result?.wine?.additional_images ?? form.additional_images
+        ),
+      }));
+
+      const savedStock = Number(result?.wine?.stock ?? parsedStock);
+      const savedPackaging = String(
+        result?.wine?.packaging ?? form.packaging ?? ""
       );
 
+      setSuccessMessage(
+        `Fiche vin modifiée avec succès. Disponibilité enregistrée : ${getStockLabel(
+          savedStock,
+          savedPackaging
+        )}.${result.translation?.message?" "+result.translation.message:""}`
+      );
+    } catch {
+      setErrorMessage("Connexion interrompue. Vérifie la fiche avant de réessayer ; les modifications peuvent déjà être enregistrées.");
+    } finally {
       setSaving(false);
-      return;
     }
-
-    setForm((previous) => ({
-      ...previous,
-      stock: String(result?.wine?.stock ?? parsedStock),
-      compare_at_price: parsePrice(
-        result?.wine?.compare_at_price ?? form.compare_at_price
-      ),
-      additional_images: parseImageArray(
-        result?.wine?.additional_images ?? form.additional_images
-      ),
-    }));
-
-    const savedStock = Number(result?.wine?.stock ?? parsedStock);
-    const savedPackaging = String(
-      result?.wine?.packaging ?? form.packaging ?? ""
-    );
-
-    setSuccessMessage(
-      `Fiche vin modifiée avec succès. Disponibilité enregistrée : ${getStockLabel(
-        savedStock,
-        savedPackaging
-      )}.`
-    );
-
-    setSaving(false);
   }
   if (loading) {
     return (
@@ -1184,7 +1187,7 @@ iDealwine|https://www.idealwine.com`}
             disabled={saving}
             className="mt-6 w-full rounded-full bg-black px-6 py-4 text-sm font-semibold uppercase tracking-[0.22em] text-white hover:bg-[#8a6a2f] disabled:bg-neutral-400"
           >
-            {saving ? "Enregistrement..." : "Enregistrer les modifications"}
+            {saving ? "Enregistrement FR / traduction ES…" : "Enregistrer les modifications"}
           </button>
         </form>
       </div>

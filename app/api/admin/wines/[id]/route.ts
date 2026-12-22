@@ -1,5 +1,9 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
+import { planTranslation, executeTranslation, touchesEditorial, unchanged } from "@/lib/esTranslationAuto";
+import type { TranslationJob } from "@/lib/esTranslationAuto";
+
+export const maxDuration = 180;
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY!;
@@ -182,6 +186,15 @@ export async function PATCH(
   const { id } = await params;
   const body = (await request.json()) as Record<string, unknown>;
   const payload = normalizePatchPayload(body);
+  delete payload.es_translation;
+  let translationJob:TranslationJob|null=null;
+  if(touchesEditorial(payload)){
+    const {data:before,error:loadError}=await supabaseAdmin.from("wines").select("*").eq("id",id).maybeSingle();
+    if(loadError)return NextResponse.json({error:"Impossible de lire la fiche avant modification."},{status:500});
+    if(!before)return NextResponse.json({error:"Vin introuvable."},{status:404});
+    translationJob=planTranslation(before,{...before,...payload});
+    if(translationJob)payload.es_translation=translationJob.pending;
+  }
 
   try {
     await syncCatalogueReferences(payload);
@@ -209,7 +222,10 @@ export async function PATCH(
     );
   }
 
-  return NextResponse.json({ success: true, wine: data });
+  if(!data)return NextResponse.json({error:"Vin introuvable."},{status:404});
+  const translation=translationJob?await executeTranslation(supabaseAdmin,id,translationJob):unchanged;
+  const {es_translation: _translation,...wine}=data;
+  return NextResponse.json({ success: true, wine, translation });
 }
 
 export async function DELETE(
