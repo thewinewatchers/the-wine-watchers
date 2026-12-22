@@ -56,6 +56,7 @@ function isValidWebP(bytes: Buffer): boolean {
 
   let offset = 12, imageChunks = 0, canvasWidth = 0, canvasHeight = 0;
   let width = 0, height = 0;
+  let extendedFlags = 0, hasIccProfile = false, hasAlphaChunk = false;
   while (offset + 8 <= bytes.length) {
     const tag = bytes.toString("ascii", offset, offset + 4);
     const size = bytes.readUInt32LE(offset + 4);
@@ -64,6 +65,7 @@ function isValidWebP(bytes: Buffer): boolean {
     if (tag === "ANIM" || tag === "ANMF") return false;
     if (tag === "VP8X") {
       if (size !== 10 || canvasWidth || offset !== 12 || (bytes[start] & 2)) return false;
+      extendedFlags = bytes[start];
       canvasWidth = 1 + bytes.readUIntLE(start + 4, 3);
       canvasHeight = 1 + bytes.readUIntLE(start + 7, 3);
     } else if (tag === "VP8 ") {
@@ -79,13 +81,31 @@ function isValidWebP(bytes: Buffer): boolean {
       height = 1 + ((fields >>> 14) & 0x3fff);
       if ((fields >>> 29) !== 0) return false;
       imageChunks++;
-    } else if (tag !== "ALPH") {
-      // Canvas output contains no metadata, profiles, or arbitrary chunks.
+    } else if (tag === "ICCP") {
+      // Chrome may attach an ICC color profile (including to transparent
+      // PNGs converted via canvas.toBlob). A flagged ICCP chunk is valid
+      // WebP; verify its header and bounds rather than rejecting it.
+      if (!(extendedFlags & 0x20) || hasIccProfile || hasAlphaChunk ||
+        imageChunks || size < 132 || bytes.readUInt32BE(start) !== size ||
+        bytes.toString("ascii", start + 36, start + 40) !== "acsp") return false;
+      const tags = bytes.readUInt32BE(start + 128);
+      if (tags > Math.floor((size - 132) / 12)) return false;
+      for (let i = 0; i < tags; i++) {
+        const entry = start + 132 + 12 * i;
+        const pos = bytes.readUInt32BE(entry + 4), length = bytes.readUInt32BE(entry + 8);
+        if (pos < 132 + 12 * tags || pos > size || length > size - pos) return false;
+      }
+      hasIccProfile = true;
+    } else if (tag === "ALPH") {
+      hasAlphaChunk = true;
+    } else {
+      // Reject unexpected chunks and animation, as before.
       return false;
     }
     offset = end + (size & 1);
   }
   return offset === bytes.length && imageChunks === 1 &&
+    hasIccProfile === Boolean(extendedFlags & 0x20) &&
     width > 0 && height > 0 && width <= MAX_PHOTO_EDGE && height <= MAX_PHOTO_EDGE &&
     (!canvasWidth || (canvasWidth === width && canvasHeight === height));
 }
