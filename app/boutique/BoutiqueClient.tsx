@@ -453,6 +453,7 @@ function WineCard({
         {image ? (
           <Image
             src={image}
+            unoptimized={/^https?:\/\//i.test(image)}
             alt={name}
             width={180}
             height={160}

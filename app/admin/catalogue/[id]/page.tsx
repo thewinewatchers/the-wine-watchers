@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import { adminRead } from "@/lib/adminCatalogueClient";
-import ImageGalleryEditor from "@/app/components/ImageGalleryEditor";
+import WinePhotoEditor from "@/app/components/WinePhotoEditor";
 
 type WineForm = {
   slug: string;
@@ -345,6 +345,8 @@ export default function AdminEditWinePage() {
   const [form, setForm] = useState<WineForm>(emptyForm);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [photosBusy, setPhotosBusy] = useState(false);
+  const [loadedWineId, setLoadedWineId] = useState("");
   const [errorMessage, setErrorMessage] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
   const [producerOptions, setProducerOptions] = useState<string[]>([]);
@@ -382,6 +384,8 @@ export default function AdminEditWinePage() {
   useEffect(() => {
     async function loadWine() {
       setLoading(true);
+      setLoadedWineId("");
+      setPhotosBusy(false);
       setErrorMessage("");
 
       const { data, error } = await adminRead("q6" , wineId);
@@ -485,6 +489,7 @@ export default function AdminEditWinePage() {
 
       setProducerOptions(dynamicProducerOptions);
       setAppellationOptions(dynamicAppellationOptions);
+      setLoadedWineId(wineId);
       setLoading(false);
     }
 
@@ -523,6 +528,7 @@ export default function AdminEditWinePage() {
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (saving || photosBusy || loadedWineId !== wineId) return;
 
     setSaving(true);
     setErrorMessage("");
@@ -557,10 +563,7 @@ export default function AdminEditWinePage() {
       stock: parsedStock,
       bottle_size: cleanText(form.bottle_size),
       packaging: cleanText(form.packaging),
-      image: cleanText(form.image),
-      additional_images: form.additional_images
-        .map((image) => image.trim())
-        .filter(Boolean),
+      // Photos are saved separately; never overwrite them during an editorial save.
       category: cleanText(form.category) || cleanText(form.region),
       rating: parseNumber(form.rating),
       seo_title: cleanText(form.seo_title),
@@ -618,9 +621,6 @@ export default function AdminEditWinePage() {
         stock: String(result?.wine?.stock ?? parsedStock),
         compare_at_price: parsePrice(
           result?.wine?.compare_at_price ?? form.compare_at_price
-        ),
-        additional_images: parseImageArray(
-          result?.wine?.additional_images ?? form.additional_images
         ),
       }));
 
@@ -939,23 +939,21 @@ export default function AdminEditWinePage() {
               ))}
             </select>
 
-            <input
-              name="image"
-              value={form.image}
-              onChange={handleChange}
-              placeholder="Image ex: /images/chateau-margaux-2020.jpg"
-              className="rounded-xl border border-neutral-300 px-4 py-3 md:col-span-2"
-            />
-
-            <ImageGalleryEditor
-              images={form.additional_images}
-              onChange={(images) =>
+            {loadedWineId === wineId && <WinePhotoEditor
+              key={wineId}
+              wineId={wineId}
+              initialImage={form.image}
+              initialAdditional={form.additional_images}
+              disabled={saving}
+              onBusyChange={setPhotosBusy}
+              onSaved={(photos) =>
                 setForm((previous) => ({
                   ...previous,
-                  additional_images: images,
+                  image: photos.image || "",
+                  additional_images: photos.additional_images,
                 }))
               }
-            />
+            />}
 
             <input
               name="slug"
@@ -1184,7 +1182,7 @@ iDealwine|https://www.idealwine.com`}
 
           <button
             type="submit"
-            disabled={saving}
+            disabled={saving || photosBusy || loadedWineId !== wineId}
             className="mt-6 w-full rounded-full bg-black px-6 py-4 text-sm font-semibold uppercase tracking-[0.22em] text-white hover:bg-[#8a6a2f] disabled:bg-neutral-400"
           >
             {saving ? "Enregistrement FR / traduction ES…" : "Enregistrer les modifications"}

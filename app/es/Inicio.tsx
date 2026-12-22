@@ -202,6 +202,7 @@ export default function Inicio({offerWines}:{offerWines:Wine[]}) {
                       {image ? (
                         <Image
                           src={image}
+                          unoptimized={/^https?:\/\//i.test(image)}
                           alt={displayName}
                           fill
                           sizes="(max-width: 767px) 90vw, 320px"
