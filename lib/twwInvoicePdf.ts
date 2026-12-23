@@ -127,7 +127,11 @@ export function renderPlatinePdf(input: InvoicePdfInput) {
   const money = (value: unknown) => formatPlatineMoney(value, es);
   const number = issued ? clean(invoice?.invoice_number) : displayedOrderDocumentNumber(order, es);
   const date = dateLabel(issued ? (invoice?.invoice_date || (es ? order.created_at : "")) : order.created_at, es);
-  const documentTitle = issued ? tr("FACTURE", "FACTURA") : tr("RÉCAPITULATIF DE COMMANDE", "RESUMEN DE PEDIDO");
+  const documentTitle = issued
+    ? order.payment_status === "paid" && order.status !== "cancelled"
+      ? tr("FACTURE ACQUITTÉE", "FACTURA PAGADA")
+      : tr("FACTURE", "FACTURA")
+    : tr("RÉCAPITULATIF DE COMMANDE", "RESUMEN DE PEDIDO");
   const documentReference = issued ? tr("N° facture", "N.º factura") : tr("Référence PDF", "Referencia de pedido");
   const paymentMethod = clean(order.payment_method);
   const paymentStatus = clean(order.payment_status);

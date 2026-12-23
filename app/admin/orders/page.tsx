@@ -4,7 +4,19 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 
 
+type PaymentNotification = {
+  invoiceNumber: string | null;
+  customer: "accepted" | "pending" | "review";
+  admin: "accepted" | "pending" | "review";
+  state: "sent" | "pending" | "review" | "in_progress";
+  canRetry: boolean;
+  lastError: string | null;
+};
+const notificationLabel = (state: PaymentNotification["customer"]) =>
+  state === "accepted" ? "Accepté par Resend" : state === "review" ? "À vérifier dans Resend" : "En attente";
+
 type Order = {
+  payment_notification?: PaymentNotification | null;
   id: string;
   customer_first_name: string;
   customer_last_name: string;
@@ -108,6 +120,8 @@ export default function AdminOrdersPage() {
   const [loading, setLoading] = useState(true);
   const [updatingOrderId, setUpdatingOrderId] = useState<string | null>(null);
   const [sendingReminderOrderId, setSendingReminderOrderId] = useState<string | null>(null);
+  const [trackingAvailable, setTrackingAvailable] = useState(true);
+  const [retryingOrderId, setRetryingOrderId] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
 
@@ -122,6 +136,7 @@ export default function AdminOrdersPage() {
         const result = await response.json();
         setOrders(result.orders);
         setItems(result.items);
+        setTrackingAvailable(result.paymentNotificationTrackingAvailable !== false);
       } catch (error) {
         console.error("Erreur chargement commandes :", error);
         setErrorMessage(
@@ -144,18 +159,44 @@ export default function AdminOrdersPage() {
     setSuccessMessage("");
 
     try {
-      if (!window.confirm("Confirmer la modification du statut de paiement ?")) return;
+      if (!window.confirm(nextStatus === "paid"
+        ? "Confirmer la réception du montant total ? La facture acquittée et la confirmation de paiement seront préparées et envoyées."
+        : "Remettre cette commande en attente de virement ? Une facture déjà émise et des e-mails déjà envoyés ne seront pas annulés.")) return;
       const response = await fetch("/api/admin/orders", {
         method: "PATCH", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ orderId, nextStatus })
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Modification impossible");
-      setOrders(previous => previous.map(order => order.id === orderId ? { ...order, status: data.status, payment_status: data.payment_status } : order));
-      setSuccessMessage("Statut de paiement mis à jour.");
+      setOrders(previous => previous.map(order => order.id === orderId ? { ...order, status: data.status, payment_status: data.payment_status, payment_notification: data.paymentNotification ?? order.payment_notification } : order));
+      if (nextStatus === "paid") {
+        setSuccessMessage("Paiement enregistré.");
+        if (data.paymentNotificationState === "sent") setSuccessMessage(data.paymentNotificationMessage);
+        else setErrorMessage(data.paymentNotificationMessage || "Paiement enregistré. Actualisez la page pour consulter le suivi des envois.");
+      } else setSuccessMessage("Statut de paiement mis à jour.");
     } catch (error) {
       setErrorMessage(error instanceof Error ? error.message : "Modification impossible");
     } finally { setUpdatingOrderId(null); }
+  }
+
+  async function retryPaymentConfirmation(orderId: string) {
+    if (!window.confirm("Réessayer uniquement les envois non confirmés ?")) return;
+    setRetryingOrderId(orderId);
+    setErrorMessage("");
+    setSuccessMessage("");
+    try {
+      const response = await fetch("/api/admin/orders", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ orderId, action: "retry_payment_confirmation" })
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Envoi impossible.");
+      setOrders(previous => previous.map(order => order.id === orderId ? { ...order, payment_notification: data.paymentNotification ?? order.payment_notification } : order));
+      if (data.paymentNotificationState === "sent") setSuccessMessage(data.paymentNotificationMessage);
+      else setErrorMessage(data.paymentNotificationMessage || "Envoi en attente.");
+    } catch (error) {
+      setErrorMessage(error instanceof Error ? error.message : "Envoi impossible.");
+    } finally { setRetryingOrderId(null); }
   }
 
   async function sendPaymentReminder(orderId: string) {
@@ -246,6 +287,9 @@ export default function AdminOrdersPage() {
         )}
 
         {errorMessage && <div className="mb-6 rounded-2xl border border-red-200 bg-red-50 p-4 text-red-800">{errorMessage}</div>}
+        {!trackingAvailable && (
+          <div className="mb-6 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">Suivi des confirmations indisponible. Vérifiez la migration Supabase avant de confirmer de nouveaux paiements.</div>
+        )}
         {loading ? (
           <div className="rounded-3xl border border-[#e6dcc8] bg-white p-8 shadow-sm">
             Chargement des commandes...
@@ -365,6 +409,25 @@ export default function AdminOrdersPage() {
                             </button>
                           )}
                         </div>
+                        {isPaid && order.status !== "cancelled" && trackingAvailable && (
+                          <div className="mt-4 rounded-xl border border-[#e6dcc8] bg-white p-3 text-xs leading-5 text-neutral-700">
+                            <p className="font-semibold text-[#591c24]">Confirmation de paiement et facture acquittée</p>
+                            {order.payment_notification ? (
+                              <>
+                                {order.payment_notification.invoiceNumber && <p>Facture : <strong>{order.payment_notification.invoiceNumber}</strong></p>}
+                                <p>Client : {notificationLabel(order.payment_notification.customer)}</p>
+                                <p>Copie interne : {notificationLabel(order.payment_notification.admin)}</p>
+                                {order.payment_notification.lastError && <p className="mt-1 text-amber-800">{order.payment_notification.lastError}</p>}
+                                {order.payment_notification.state === "in_progress" && <p>Traitement en cours. Actualisez la page après deux minutes.</p>}
+                                {(order.payment_notification.canRetry || order.payment_notification.state === "in_progress") && (
+                                  <button type="button" disabled={retryingOrderId === order.id || updatingOrderId === order.id} onClick={() => retryPaymentConfirmation(order.id)} className="mt-2 rounded-lg border border-[#8a6a2f] px-3 py-2 font-semibold text-[#8a6a2f] hover:bg-[#fff3df] disabled:opacity-50">
+                                    {retryingOrderId === order.id ? "Envoi..." : "Réessayer les envois en attente"}
+                                  </button>
+                                )}
+                              </>
+                            ) : <p>Aucun suivi automatique pour cette commande (antérieure à l’activation ou suivi indisponible).</p>}
+                          </div>
+                        )}
                       </div>
 
                       <div className="lg:text-right">
@@ -381,12 +444,12 @@ export default function AdminOrdersPage() {
                         </p>
 
                         <a
-                          href={`/api/orders/${order.id}/pdf`}
+                          href={`/api/orders/${order.id}/${isPaid ? "invoice" : "pdf"}`}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="mt-4 inline-block rounded-full bg-black px-5 py-3 text-xs font-semibold uppercase tracking-[0.18em] text-white hover:bg-[#8a6a2f]"
                         >
-                          Télécharger facture PDF
+                          {isPaid ? "Télécharger facture acquittée" : "Télécharger récapitulatif PDF"}
                         </a>
                       </div>
                     </div>
