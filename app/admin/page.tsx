@@ -107,6 +107,12 @@ const adminLinks = [
       "Consulter les commandes, devis PDF, factures PDF et paiements.",
   },
   {
+    title: "Factures",
+    href: "/admin/invoices",
+    description:
+      "Retrouver les factures émises et les PDF de commande, puis les télécharger en interne.",
+  },
+  {
     title: "Clients",
     href: "/admin/clients",
     description: "Consulter les comptes clients, leurs commandes et leurs listes de souhaits.",
