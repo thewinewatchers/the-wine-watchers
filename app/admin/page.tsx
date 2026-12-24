@@ -136,6 +136,11 @@ const adminLinks = [
       "Modifier les CGV, mentions légales, livraison, confidentialité et politique de cookies.",
   },
   {
+    title: "Gestion des visuels génériques",
+    href: "/admin/visuels-generiques",
+    description: "Regrouper les images et appliquer ou retirer la mention non contractuelle par lot.",
+  },
+  {
     title: "Images",
     href: "/admin/images",
     description:
