@@ -60,7 +60,7 @@ export function planTranslation(before:Row|null,after:Record<string,unknown>,for
  if(before&&!force&&!changedFormat){
   const previousSource=sourceOf(before);
   const sameText=fields.every(k=>hash(previousSource[k])===hash(current[k]));
-  const commercial=["price","compare_at_price","stock","image","additional_images","rating","weight_kg","hidden_from_site","producer","appellation","vintage"];
+  const commercial=["price","compare_at_price","stock","image","additional_images","image_is_illustrative","rating","weight_kg","hidden_from_site","producer","appellation","vintage"];
   const comparable=(v:unknown)=>Array.isArray(v)?JSON.stringify(v):clean(v);
   if(sameText&&commercial.some(k=>comparable(before[k])!==comparable(after[k])))return null;
  }

@@ -185,6 +185,9 @@ export async function PATCH(
 ) {
   const { id } = await params;
   const body = (await request.json()) as Record<string, unknown>;
+  if ("image_is_illustrative" in body && typeof body.image_is_illustrative !== "boolean") {
+    return NextResponse.json({ error: "Mention du visuel invalide." }, { status: 400 });
+  }
   const payload = normalizePatchPayload(body);
   delete payload.es_translation;
   let translationJob:TranslationJob|null=null;
@@ -363,6 +366,9 @@ export async function POST(
     hidden_from_site: true,
   };
 
+  if ("image_is_illustrative" in original) {
+    duplicatedWine.image_is_illustrative = original.image_is_illustrative === true;
+  }
   if ("quantity" in original) {
     duplicatedWine.quantity = parseFrenchStock(original.quantity);
   }

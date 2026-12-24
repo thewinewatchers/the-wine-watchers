@@ -22,7 +22,7 @@ export async function catalogue(dict,slug){
  const rows=[]
  for(let offset=0;offset<10000;){
   const url=new URL('/rest/v1/wines',base)
-  url.search=new URLSearchParams({select:'id,slug,name,producer,appellation,vintage,packaging,bottle_size,stock,price,image,hidden_from_site,category,compare_at_price,region,country,color,es_translation,rating,additional_images',or:'(hidden_from_site.eq.false,hidden_from_site.is.null)',order:'id.asc',limit:'500',offset:String(offset),...(slug?{slug:'eq.'+slug}:{})}).toString()
+  url.search=new URLSearchParams({select:'id,slug,name,producer,appellation,vintage,packaging,bottle_size,stock,price,image,hidden_from_site,category,compare_at_price,region,country,color,es_translation,rating,additional_images,image_is_illustrative',or:'(hidden_from_site.eq.false,hidden_from_site.is.null)',order:'id.asc',limit:'500',offset:String(offset),...(slug?{slug:'eq.'+slug}:{})}).toString()
   const get=()=>fetch(url,{headers:{apikey:key,Authorization:'Bearer '+key},cache:'no-store'})
   let res=await get()
   if(res.status===400){

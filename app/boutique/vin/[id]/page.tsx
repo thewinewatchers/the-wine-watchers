@@ -413,7 +413,7 @@ export default async function WinePage({ params }: Props) {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
       />
 
-      <WinePageClient initialWine={wine} />
+      <WinePageClient key={wine.id || slug} initialWine={wine} />
     </>
   );
 }

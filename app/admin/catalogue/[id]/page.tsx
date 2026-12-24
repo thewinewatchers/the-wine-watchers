@@ -22,6 +22,7 @@ type WineForm = {
   packaging: string;
   image: string;
   additional_images: string[];
+  image_is_illustrative: boolean;
   category: string;
   rating: string;
   seo_title: string;
@@ -59,6 +60,7 @@ const emptyForm: WineForm = {
   packaging: "",
   image: "",
   additional_images: [],
+  image_is_illustrative: false,
   category: "",
   rating: "",
   seo_title: "",
@@ -418,6 +420,7 @@ export default function AdminEditWinePage() {
         packaging: data.packaging || "",
         image: data.image || "",
         additional_images: parseImageArray(data.additional_images),
+        image_is_illustrative: data.image_is_illustrative === true,
         category: data.category || "",
         rating: parsePrice(data.rating),
         seo_title: data.seo_title || "",
@@ -526,6 +529,31 @@ export default function AdminEditWinePage() {
     }));
   }
 
+  // Save the photo designation alone, without changing wine text or requesting a translation.
+  async function saveIllustrationFlag() {
+    if (saving || photosBusy || loadedWineId !== wineId) return;
+    setSaving(true);
+    setErrorMessage("");
+    setSuccessMessage("");
+    try {
+      const response = await fetch(`/api/admin/wines/${wineId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ image_is_illustrative: form.image_is_illustrative }),
+      });
+      const result = await response.json().catch(() => null);
+      if (!response.ok || !result?.success || result.wine?.image_is_illustrative !== form.image_is_illustrative) {
+        setErrorMessage(result?.details || result?.error || "Impossible d’enregistrer la mention.");
+        return;
+      }
+      setSuccessMessage("Mention du visuel enregistrée pour les fiches française et espagnole.");
+    } catch {
+      setErrorMessage("Connexion interrompue. Vérifiez la mention avant de réessayer.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (saving || photosBusy || loadedWineId !== wineId) return;
@@ -564,6 +592,7 @@ export default function AdminEditWinePage() {
       bottle_size: cleanText(form.bottle_size),
       packaging: cleanText(form.packaging),
       // Photos are saved separately; never overwrite them during an editorial save.
+      image_is_illustrative: form.image_is_illustrative,
       category: cleanText(form.category) || cleanText(form.region),
       rating: parseNumber(form.rating),
       seo_title: cleanText(form.seo_title),
@@ -954,6 +983,36 @@ export default function AdminEditWinePage() {
                 }))
               }
             />}
+
+            {loadedWineId === wineId && (
+              <div className="rounded-xl border border-neutral-300 bg-white p-4">
+                <label className="flex items-start gap-3 text-sm font-medium">
+                  <input
+                    type="checkbox"
+                    checked={form.image_is_illustrative}
+                    disabled={saving || photosBusy}
+                    onChange={(event) => {
+                      const checked = event.target.checked;
+                      setForm((previous) => ({ ...previous, image_is_illustrative: checked }));
+                    }}
+                    className="mt-1 h-4 w-4 accent-[#8a1f1f]"
+                  />
+                  Image générique — visuel d’illustration non contractuel
+                </label>
+                <p className="mt-2 text-xs text-neutral-600">
+                  Affiche une légende sous les photos de cette fiche en français et en espagnol.
+                  À cocher si les images sont illustratives, à décocher si toutes sont authentiques.
+                </p>
+                <button
+                  type="button"
+                  disabled={saving || photosBusy}
+                  onClick={saveIllustrationFlag}
+                  className="mt-3 rounded-lg border border-[#8a6a2f] px-4 py-2 text-xs font-semibold text-[#8a6a2f] disabled:opacity-50"
+                >
+                  Enregistrer uniquement la mention
+                </button>
+              </div>
+            )}
 
             <input
               name="slug"

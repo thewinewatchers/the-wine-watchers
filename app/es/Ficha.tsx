@@ -22,6 +22,7 @@ type Wine = {
   packaging?: string;
   image?: string;
   additional_images?: string[] | string;
+  image_is_illustrative?: boolean;
   category?: string;
   rating?: string | number;
   seo_title?: string;
@@ -573,6 +574,8 @@ export default function WinePage({ initialWine }: { initialWine: Wine }) {
   const [availableStock, setAvailableStock] = useState(
     parseStock(initialWine.stock)
   );
+  const [stockStatus, setStockStatus] = useState<"checking" | "ready" | "error">("checking");
+  const [stockRetry, setStockRetry] = useState(0);
   const [loading, setLoading] = useState(false);
   const [addingToCart, setAddingToCart] = useState(false);
   const [wishlistLoading, setWishlistLoading] = useState(false);
@@ -584,6 +587,35 @@ export default function WinePage({ initialWine }: { initialWine: Wine }) {
   const [sameAppellationWines, setSameAppellationWines] = useState<Wine[]>([]);
   const [sameVintageWines, setSameVintageWines] = useState<Wine[]>([]);
   const [selectedImageIndex, setSelectedImageIndex] = useState(0);
+
+  // A stock request must not depend on authentication, wishlist or related wines.
+  useEffect(() => {
+    const controller = new AbortController();
+    setStockStatus("checking");
+    async function loadStock() {
+      try {
+        if (!initialWine.id) throw new Error("Missing wine identifier");
+        const response = await fetch(`/api/stock-reservations?wineId=${encodeURIComponent(initialWine.id)}`, {
+          cache: "no-store",
+          signal: controller.signal,
+        });
+        if (!response.ok) throw new Error("Stock request failed");
+        const result = await response.json();
+        if (typeof result.availableStock !== "number" ||
+            !Number.isSafeInteger(result.availableStock) || result.availableStock < 0) {
+          throw new Error("Invalid stock response");
+        }
+        if (!controller.signal.aborted) {
+          setAvailableStock(result.availableStock);
+          setStockStatus("ready");
+        }
+      } catch {
+        if (!controller.signal.aborted) setStockStatus("error");
+      }
+    }
+    void loadStock();
+    return () => controller.abort();
+  }, [initialWine.id, stockRetry]);
 
   useEffect(() => {
     async function loadClientData() {
@@ -597,7 +629,6 @@ export default function WinePage({ initialWine }: { initialWine: Wine }) {
       setSameAppellationWines([]);
       setSameVintageWines([]);
       setSelectedImageIndex(0);
-      setAvailableStock(0);
 
       try {
         const { data: userData } = await supabase.auth.getUser();
@@ -649,15 +680,8 @@ export default function WinePage({ initialWine }: { initialWine: Wine }) {
           setSameVintageWines((data || []) as Wine[]);
         }
 
-        if (initialWine.id) {
-          const response = await fetch(`/api/stock-reservations?wineId=${encodeURIComponent(initialWine.id)}`, { cache: "no-store" });
-          if (!response.ok) throw new Error("Stock indisponible");
-          const result = await response.json();
-          setAvailableStock(Number(result.availableStock) || 0);
-        }
       } catch (error) {
         console.error("Erreur chargement données client :", error);
-        setAvailableStock(0);
       }
     }
 
@@ -697,7 +721,7 @@ export default function WinePage({ initialWine }: { initialWine: Wine }) {
   const categoryLabel = wine?.region || "Vinos";
   const vintage = wine?.vintage ? String(wine.vintage) : undefined;
   const stock = availableStock;
-  const isAvailable = stock > 0;
+  const isAvailable = stockStatus === "ready" && stock > 0;
   const discountInfo = getDiscountInfo(wine?.price, wine?.compare_at_price);
   const packagingInfo = getPackagingInfo(wine?.packaging);
 
@@ -944,6 +968,10 @@ export default function WinePage({ initialWine }: { initialWine: Wine }) {
               )}
             </div>
 
+            {wine.image_is_illustrative === true && selectedImage && (
+              <p className="mt-2 text-center text-xs italic text-stone-600">Imagen ilustrativa no contractual.</p>
+            )}
+
             {galleryImages.length > 1 && (
               <div className="mt-4 flex flex-wrap justify-center gap-2">
                 {galleryImages.map((image, index) => (
@@ -1091,9 +1119,19 @@ export default function WinePage({ initialWine }: { initialWine: Wine }) {
                   isAvailable ? "text-green-800" : "text-stone-500"
                 }`}
               >
-                {isAvailable
-                  ? formatAvailableStock(stock, wine.packaging)
-                  : "Agotado"}
+                {stockStatus === "checking"
+                  ? "Comprobando disponibilidad…"
+                  : stockStatus === "error"
+                    ? "Disponibilidad temporalmente sin confirmar."
+                    : isAvailable
+                      ? formatAvailableStock(stock, wine.packaging)
+                      : "Agotado"}
+                {stockStatus === "error" && (
+                  <button type="button" className="ml-2 underline"
+                    onClick={() => setStockRetry((value) => value + 1)}>
+                    Volver a comprobar
+                  </button>
+                )}
               </p>
 
               {isPrimeur && (
@@ -1110,13 +1148,17 @@ export default function WinePage({ initialWine }: { initialWine: Wine }) {
                 type="button"
                 onClick={addToCart}
                 disabled={!isAvailable || addingToCart}
-                className={`rounded px-6 py-3 text-sm font-semibold text-white transition-colors disabled:cursor-not-allowed ${!isAvailable ? "bg-[#800020] disabled:opacity-100" : "bg-[#8a1f1f] hover:bg-[#641313] disabled:bg-stone-300"}`}
+                className={`rounded px-6 py-3 text-sm font-semibold text-white transition-colors disabled:cursor-not-allowed ${stockStatus !== "ready" ? "bg-stone-400" : !isAvailable ? "bg-[#800020] disabled:opacity-100" : "bg-[#8a1f1f] hover:bg-[#641313] disabled:bg-stone-300"}`}
               >
                 {addingToCart
                   ? "Reservando…"
-                  : isAvailable
-                    ? "Añadir a la cesta"
-                    : "AGOTADO"}
+                  : stockStatus === "checking"
+                    ? "Comprobando…"
+                    : stockStatus === "error"
+                      ? "Disponibilidad por confirmar"
+                      : isAvailable
+                        ? "Añadir a la cesta"
+                        : "AGOTADO"}
               </button>
 
               <button

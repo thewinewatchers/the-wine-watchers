@@ -4,6 +4,7 @@ import {notFound} from 'next/navigation'
 import {catalogue} from '../../../catalogue.mjs'
 import textes from '../../../textes.json'
 import Ficha from '../../../Ficha'
+import { productAndBreadcrumbEs, jsonLdEs } from '@/lib/productJsonLdEs.mjs'
 export const dynamic='force-dynamic'
 const getRow=cache(async slug=>{
  if(!showEs||!/^[a-z0-9-]+$/.test(slug))notFound()
@@ -24,8 +25,11 @@ export default async function Page({params}){
  if(!showEs)notFound()
  const row=await getRow((await params).slug)
  const {es,esTranslated,...live}=row
+ const wine={...es,...live,name:es.name}
+ const structured=esTranslated?productAndBreadcrumbEs(wine):[]
  return <>
+ {structured.map((entry)=><script key={entry['@type']} type="application/ld+json" dangerouslySetInnerHTML={{__html:jsonLdEs(entry)}}/>)}
  {!esTranslated&&<aside className="mx-auto max-w-7xl px-6 pt-5 text-sm text-stone-600">La ficha detallada en español está en preparación. <a className="underline" href={"/boutique/vin/"+live.slug}>Consultar la ficha completa en francés.</a></aside>}
- <Ficha key={live.id} initialWine={{...es,...live,name:es.name}}/>
+ <Ficha key={live.id} initialWine={wine}/>
  </>
 }
