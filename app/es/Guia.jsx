@@ -1,3 +1,5 @@
+import { readAppellationEditorial } from "@/lib/editorial/editorialRead";
+import AppellationEditorialSections from "@/app/components/AppellationEditorialSections";
 import Link from "next/link"
 import {notFound, redirect} from "next/navigation"
 import {catalogue} from "./catalogue.mjs"
@@ -81,6 +83,7 @@ export async function Guia({type,id}){
  if(!year&&!estate&&(id==="clos-de-vougeot"||!area&&zona(id)!==id))redirect(origen(id))
  const rows=selected(await catalogue(textos),type,id)
  if(!area&&!rows.length)notFound()
+ const editorial = !year&&!estate ? await readAppellationEditorial(id,"es") : {}
  const petrus=estate&&id==="petrus"; const title=petrus?"P\u00e9trus":year?"Añada "+id:estate?rows.find(w=>bodega(w.producer)===id)?.producer||"Dominio de Pingus":area?.[0]||rows[0].appellation
  const detail=year?(anadas[id]||["Los grandes vinos de "+id,"Cada bodega interpreta a su manera las condiciones de la añada "+id+". El clima, la madurez de la uva, la vinificación y la crianza han dado lugar a estilos diversos, tanto para disfrutar ahora como para guardar."]):null
  const story=estate?[...rows].filter(w=>w.es.story?.trim()).sort((a,b)=>Number(b.vintage)-Number(a.vintage))[0]:null
@@ -90,12 +93,11 @@ export async function Guia({type,id}){
  return <div style={{background:"#fff",color:"#292524",colorScheme:"light",minHeight:"100vh"}}><main className="mx-auto max-w-7xl px-5 py-10 text-stone-800"><Nav/>
  <header className="mb-8 border-b border-stone-200 pb-8">
  <p className="mb-3 text-xs uppercase tracking-widest text-[#8a1f1f]">{petrus?<Link href="/es/appellation/pomerol">Pomerol &middot; Burdeos</Link>:estate?"Bodega":year?"Grandes vinos":"Denominaciones y regiones"}</p>
- <h1 className={heading}>{title}</h1>
+ <h1 className={heading}>{editorial.h1 || title}</h1>
  {detail&&<h2 className="mt-6 font-serif text-2xl">{detail[0]}</h2>}
- {(detail||area)&&<p className="mt-4 max-w-4xl text-lg leading-8">{detail?.[1]||area?.[1]}</p>}
- {area?.[2]&&<section className="mt-7 max-w-4xl space-y-4 leading-8"><h2 className="font-serif text-2xl">El terruño</h2><p>{area[2]}</p>
- <h2 className="font-serif text-2xl">La opinión de The Wine Watchers</h2><p>{area[3]}</p>
- <a href={area[4]} className={link} target="_blank" rel="noopener noreferrer">Consultar la fuente original ↗</a></section>}
+ {(detail||area||editorial.intro)&&<p className="mt-4 max-w-4xl text-lg leading-8">{editorial.intro||detail?.[1]||area?.[1]}</p>}
+ {!year&&!estate&&<AppellationEditorialSections locale="es" content={{terroir:area?.[2],opinion:area?.[3],...editorial}}/>}
+ {area?.[2]&&area?.[4]&&<section className="mt-7 max-w-4xl space-y-4 leading-8"><a href={area[4]} className={link} target="_blank" rel="noopener noreferrer">Consultar la fuente original ↗</a></section>}
  
  {petrus&&<h2 className="mt-4 font-serif text-3xl italic text-[#591c24]">El icono de Pomerol</h2>}
  {petrus&&<p className="mt-5 max-w-4xl border-l-2 border-[#b99458] pl-5 text-lg leading-8">{lines[0]}</p>}

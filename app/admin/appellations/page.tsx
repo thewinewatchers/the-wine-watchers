@@ -608,6 +608,10 @@ export default function AdminAppellationsPage() {
                         Voir
                       </Link>
 
+                      <Link href={`/admin/appellations/editor?name=${encodeURIComponent(appellation.name)}`} className="inline-flex rounded-full bg-[#24110d] px-3 py-2 text-xs font-semibold text-white hover:bg-[#8a6a2f]">
+                        Modifier le contenu SEO
+                      </Link>
+
                       <button
                         type="button"
                         onClick={() => openRenameDialog(appellation)}
