@@ -1,4 +1,5 @@
 "use client";
+import { chablisAppellationSlug } from "@/lib/editorial/chablisAppellation";
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
@@ -42,6 +43,9 @@ type AppellationFilter =
   | "inactive";
 
 function normalizeReferenceName(value: string) {
+  const chablis = chablisAppellationSlug(value.replace(/(?:aoc|aop)/gi, ""));
+  if (chablis) return chablis;
+
   return value
     .toLocaleLowerCase("fr")
     .normalize("NFD")
