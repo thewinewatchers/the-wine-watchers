@@ -1,3 +1,4 @@
+import { chablisAppellationSlug } from "@/lib/editorial/chablisAppellation";
 import Link from "next/link";
 import Image from "next/image";
 import { notFound, permanentRedirect } from "next/navigation";
@@ -298,14 +299,8 @@ function getAppellationUrl(
     return "/appellation/champagne";
   }
 
-  if (
-    appellationSlug === "chablis" ||
-    appellationSlug === "chablis-1er-cru" ||
-    appellationSlug === "chablis-premier-cru" ||
-    appellationSlug === "chablis-grand-cru"
-  ) {
-    return "/appellation/chablis";
-  }
+  const chablis = chablisAppellationSlug(appellationSlug);
+  if (chablis) return "/appellation/" + chablis;
 
   if (
     appellationSlug === "cote-rotie" ||

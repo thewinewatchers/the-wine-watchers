@@ -1,3 +1,4 @@
+import { chablisAppellationSlug } from "@/lib/editorial/chablisAppellation";
 import { links } from "@/lib/seoTww";
 import { translated } from "@/lib/seoVins";
 import { notFound, permanentRedirect } from "next/navigation";
@@ -110,15 +111,17 @@ const canonicalAppellationSlugs: Record<string, string> = {
   "corton-grand-cru": "corton",
   "corton-charlemagne-grand-cru": "corton-charlemagne",
   "aoc-champagne": "champagne",
-  "chablis-1er-cru": "chablis",
-  "chablis-premier-cru": "chablis",
-  "chablis-grand-cru": "chablis",
+  "chablis-1er-cru": "chablis-premier-cru",
+  "chablis-premier-cru": "chablis-premier-cru",
+  "chablis-grand-cru": "chablis-grand-cru",
   "musigny-grand-cru": "musigny",
   "toscane": "toscana",
   "super-toscans": "toscana-igt",
 };
 
 function appellationToSlug(value?: string | null) {
+  const chablis = chablisAppellationSlug(value);
+  if (chablis) return chablis;
   const normalized = slugify(value);
 
   if (

@@ -1,3 +1,4 @@
+import { chablisAppellationSlug } from "@/lib/editorial/chablisAppellation";
 const appellationRedirects: Record<string, string> = {
   toscane: "toscana",
   "clos-de-vougeot": "clos-de-vougeot-grand-cru",
@@ -35,6 +36,8 @@ function slugify(value: string) {
 }
 
 function getComparableAppellationSlug(value?: string | null) {
+  const chablis = chablisAppellationSlug(value);
+  if (chablis) return chablis;
   const normalized = slugify(String(value || ""));
   if (["toscana-igt", "toscana-igp", "toscana-indicazione-geografica-tipica"].includes(normalized)) {
     return "toscana-igt";

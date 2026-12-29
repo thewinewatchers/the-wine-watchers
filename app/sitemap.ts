@@ -1,3 +1,4 @@
+import { chablisAppellationSlug } from "@/lib/editorial/chablisAppellation";
 import { showEs, publicEs, links } from "@/lib/seoTww";
 import {hasSpanishTranslation} from "@/lib/esTranslations";
 import textes from "./es/textes.json";
@@ -29,6 +30,8 @@ function slugify(value: string) {
 }
 
 function getComparableAppellationSlug(value?: string | null) {
+  const chablis = chablisAppellationSlug(value);
+  if (chablis) return chablis;
   return slugify(String(value || ""))
     .replace(/^aoc-/, "")
     .replace(/-st-vivant(?=-|$)/, "-saint-vivant")
@@ -67,6 +70,8 @@ const editorialAppellations = [
   "cote-de-nuits",
   "cote-de-beaune",
   "chablis",
+  "chablis-premier-cru",
+  "chablis-grand-cru",
   "meursault",
   "puligny-montrachet",
   "gevrey-chambertin",
@@ -109,6 +114,8 @@ const validAppellations = new Set([
   "cote-de-nuits",
   "cote-de-beaune",
   "chablis",
+  "chablis-premier-cru",
+  "chablis-grand-cru",
   "puligny-montrachet",
   "vosne-romanee",
   "gevrey-chambertin",

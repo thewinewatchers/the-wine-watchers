@@ -1,4 +1,5 @@
 "use client";
+import { chablisAppellationSlug } from "@/lib/editorial/chablisAppellation";
 
 import Link from "next/link";
 import Image from "next/image";
@@ -269,6 +270,8 @@ const KNOWN_APPELLATION_SLUGS = new Set([
   "castilla-y-leon-vt",
   "castille-et-leon",
   "chablis",
+  "chablis-premier-cru",
+  "chablis-grand-cru",
   "chambertin",
   "chambertin-clos-de-beze",
   "chambolle-musigny",
@@ -367,15 +370,17 @@ const KNOWN_APPELLATION_SLUGS = new Set([
 
 const APPELLATION_SLUG_ALIASES: Record<string, string> = {
   "aoc-champagne": "champagne",
-  "chablis-1er-cru": "chablis",
-  "chablis-premier-cru": "chablis",
-  "chablis-grand-cru": "chablis",
+  "chablis-1er-cru": "chablis-premier-cru",
+  "chablis-premier-cru": "chablis-premier-cru",
+  "chablis-grand-cru": "chablis-grand-cru",
   "cotes-rotie": "cote-rotie",
   toscane: "toscana",
   "super-toscans": "toscana-igt",
 };
 
 function getAppellationHref(appellation: string, categorySlug: string) {
+  const chablis = chablisAppellationSlug(appellation);
+  if (chablis) return "/appellation/" + chablis;
   const rawSlug = slugify(appellation);
   const appellationSlug = APPELLATION_SLUG_ALIASES[rawSlug] || rawSlug;
 

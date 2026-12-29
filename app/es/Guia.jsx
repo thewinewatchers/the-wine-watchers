@@ -1,3 +1,4 @@
+import { chablisAppellationSlug } from "@/lib/editorial/chablisAppellation";
 import { readAppellationEditorial } from "@/lib/editorial/editorialRead";
 import AppellationEditorialSections from "@/app/components/AppellationEditorialSections";
 import Link from "next/link"
@@ -27,10 +28,13 @@ function selected(rows,type,id){
  if(type==="millesime")return rows.filter(w=>String(w.vintage).trim()===id)
  if(type==="producteur")return rows.filter(w=>bodega(w.producer)===id||
   (id==="dominio-de-pingus"&&/(?:^|-)psi(?:-|$)|pingus/.test(bodega([w.producer,w.name,w.slug].join(" ")))))
+ const chablis=chablisAppellationSlug(id)
+ if(chablis)return rows.filter(w=>chablisAppellationSlug(w.appellation)===chablis)
  const members=Object.hasOwn(regionalAppellations,id)?regionalAppellations[id]:[]
  return rows.filter(w=>{
   const k=zona(w.appellation)
   return k===zona(id)||members.includes(k)||members.includes(k.replace(/-grand-cru$/,""))||
+   (members.includes("chablis")&&chablisAppellationSlug(k)!==null)||
    (members.length>0&&zona(w.region)===id)
  })
 }

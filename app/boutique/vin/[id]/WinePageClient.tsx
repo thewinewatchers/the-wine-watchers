@@ -1,4 +1,5 @@
 "use client";
+import { chablisAppellationSlug } from "@/lib/editorial/chablisAppellation";
 
 import Link from "next/link";
 import Image from "next/image";
@@ -463,14 +464,16 @@ const canonicalAppellationSlugs: Record<string, string> = {
   "clos-de-vougeot": "clos-de-vougeot-grand-cru",
   "romanee-st-vivant-grand-cru": "romanee-saint-vivant",
   "aoc-champagne": "champagne",
-  "chablis-1er-cru": "chablis",
-  "chablis-premier-cru": "chablis",
-  "chablis-grand-cru": "chablis",
+  "chablis-1er-cru": "chablis-premier-cru",
+  "chablis-premier-cru": "chablis-premier-cru",
+  "chablis-grand-cru": "chablis-grand-cru",
   "toscane": "toscana",
   "super-toscans": "toscana-igt",
 };
 
 function appellationToSlug(appellation?: string) {
+  const chablis = chablisAppellationSlug(appellation);
+  if (chablis) return chablis;
   const slug = producerToSlug(appellation);
   return Object.prototype.hasOwnProperty.call(canonicalAppellationSlugs, slug)
     ? canonicalAppellationSlugs[slug]

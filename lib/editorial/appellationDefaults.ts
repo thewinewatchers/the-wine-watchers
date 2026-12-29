@@ -2,6 +2,8 @@ import zonas from "@/app/es/zonas.json";
 import type { EditorialContent, EditorialChoice } from "./editorialFields";
 
 export const appellationRedirects: Record<string, string> = {
+  "chablis-1er-cru": "chablis-premier-cru",
+  "chablis-village": "chablis",
   toscane: "toscana",
   "clos-de-vougeot": "clos-de-vougeot-grand-cru",
   "super-toscans": "toscana-igt",
@@ -148,11 +150,28 @@ export const appellations: Record<
     boutiqueHref: "/boutique/bourgogne",
     boutiqueLabel: "Retour à la boutique Bourgogne",
   },
+
+  "chablis-premier-cru": {
+    "name": "Chablis Premier Cru",
+    "title": "Chablis Premier Cru – Grands terroirs et climats de Bourgogne",
+    "description": "Découvrez les vins de Chablis Premier Cru, leurs climats, leurs producteurs et leurs millésimes.",
+    "intro": "Chablis Premier Cru révèle la diversité des terroirs historiques du Chardonnay sur les deux rives du Serein.",
+    "boutiqueHref": "/boutique/bourgogne",
+    "boutiqueLabel": "Retour à la boutique Bourgogne"
+  },
+  "chablis-grand-cru": {
+    "name": "Chablis Grand Cru",
+    "title": "Chablis Grand Cru – Les sept grands climats de Chablis",
+    "description": "Découvrez les sept climats de Chablis Grand Cru, leurs producteurs et leurs grands Chardonnay de garde.",
+    "intro": "Chablis Grand Cru réunit sept climats historiques du vignoble chablisien, dont Les Clos et Valmur.",
+    "boutiqueHref": "/boutique/bourgogne",
+    "boutiqueLabel": "Retour à la boutique Bourgogne"
+  },
   chablis: {
     name: "Chablis",
-    title: "Vins de Chablis – Grands blancs de Bourgogne",
+    title: "Chablis – Vins blancs de Bourgogne",
     description:
-      "Découvrez notre sélection de vins de Chablis : grands blancs de Bourgogne, domaines réputés, premiers crus, grands crus et millésimes recherchés.",
+      "Découvrez notre sélection de Chablis Village, vins blancs de Bourgogne, et retrouvez nos pages dédiées aux Premiers Crus et Grands Crus.",
     intro:
       "Chablis est une appellation emblématique du nord de la Bourgogne, réputée pour ses grands vins blancs issus du Chardonnay, marqués par la fraîcheur, la précision et la minéralité.",
     boutiqueHref: "/boutique/bourgogne",
@@ -1226,6 +1245,55 @@ export const appellations: Record<
 };
 
 export const appellationEditorial: Record<string, { terroir: string; opinion: string; links: { href: string; label: string }[]; source: string; sourceLabel?: string }> = {
+  "chablis": {
+    "terroir": "Les vins de Chablis expriment le Chardonnay sur les sols calcaires et marneux du Chablisien.",
+    "opinion": "",
+    "links": [
+      {
+        "href": "/appellation/chablis-premier-cru",
+        "label": "Chablis Premier Cru"
+      },
+      {
+        "href": "/appellation/chablis-grand-cru",
+        "label": "Chablis Grand Cru"
+      }
+    ],
+    "source": "https://www.chablis.fr/",
+    "sourceLabel": "Les vins de Chablis (BIVB)"
+  },
+  "chablis-premier-cru": {
+    "terroir": "Les climats de Chablis Premier Cru se répartissent sur les deux rives du Serein.",
+    "opinion": "",
+    "links": [
+      {
+        "href": "/appellation/chablis",
+        "label": "Chablis"
+      },
+      {
+        "href": "/appellation/chablis-grand-cru",
+        "label": "Chablis Grand Cru"
+      }
+    ],
+    "source": "https://www.chablis.fr/explorez/les-appellations-de-chablis/chablis-premier-cru/chablis-premier-cru,1247,6991.html",
+    "sourceLabel": "Les vins de Chablis (BIVB)"
+  },
+  "chablis-grand-cru": {
+    "terroir": "Les sept climats de Chablis Grand Cru occupent les coteaux de la rive droite du Serein.",
+    "opinion": "",
+    "links": [
+      {
+        "href": "/appellation/chablis",
+        "label": "Chablis"
+      },
+      {
+        "href": "/appellation/chablis-premier-cru",
+        "label": "Chablis Premier Cru"
+      }
+    ],
+    "source": "https://www.chablis.fr/explorez/les-appellations-de-chablis/chablis-grand-cru/chablis-grand-cru,1248,6999.html",
+    "sourceLabel": "Les vins de Chablis (BIVB)"
+  },
+
   "oakville": {
     terroir: "Les terrains alluviaux de la vallée et les sols des coteaux offrent des conditions différentes de maturation. Robert Mondavi Winery et Screaming Eagle comptent parmi les propriétés emblématiques du secteur. Opus One y est implanté, mais ses vins sont commercialisés sous l’appellation Napa Valley.",
     opinion: "Nous privilégions les vins qui associent maturité du fruit, fraîcheur et précision tannique. La localisation d’un domaine ne suffit pas à déterminer l’appellation inscrite sur ses bouteilles.",

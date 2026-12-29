@@ -1,3 +1,4 @@
+import { chablisAppellationSlug } from "@/lib/editorial/chablisAppellation";
 import { appellationRedirects, appellations, appellationEditorial, frEditorialDefaults } from "@/lib/editorial/appellationDefaults";
 import { readAppellationEditorial } from "@/lib/editorial/editorialRead";
 import { editorialTitle } from "@/lib/editorial/editorialFields";
@@ -43,6 +44,8 @@ function slugify(value: string) {
 }
 
 function getComparableAppellationSlug(value?: string | null) {
+  const chablis = chablisAppellationSlug(value);
+  if (chablis) return chablis;
   const normalized = slugify(String(value || ""));
   if (["toscana-igt", "toscana-igp", "toscana-indicazione-geografica-tipica"].includes(normalized)) {
     return "toscana-igt";

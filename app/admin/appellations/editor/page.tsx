@@ -1,4 +1,5 @@
 "use client";
+import { chablisAppellationSlug } from "@/lib/editorial/chablisAppellation";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { zona } from "@/app/es/rutas";
@@ -11,6 +12,8 @@ const inputClass = "mt-2 w-full rounded-xl border border-[#d8c6ae] bg-white px-4
 const buttonClass = "rounded-full border border-[#8a6a2f] px-5 py-2 text-sm font-medium text-[#8a6a2f] hover:bg-[#fff3db] disabled:opacity-50";
 
 function match(items: EditorialChoice[], name: string) {
+  const chablis = chablisAppellationSlug(name);
+  if (chablis) return items.find(item => item.slug === chablis);
   if (!name) return undefined;
   const exact = items.find(item => item.name.toLocaleLowerCase("fr") === name.toLocaleLowerCase("fr"))
     || items.find(item => item.slug === name)
