@@ -350,6 +350,7 @@ const KNOWN_APPELLATION_SLUGS = new Set([
   "saint-julien",
   "saint-romain",
   "sauternes",
+  "vin-de-france",
   "savigny-les-beaune",
   "sonoma",
   "st-helena",

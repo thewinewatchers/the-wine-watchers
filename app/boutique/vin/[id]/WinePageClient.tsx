@@ -357,7 +357,7 @@ function getMainCategorySlug(wine?: Wine | null) {
 }
 const DEDICATED_APPELLATION_SLUGS = new Set([
   "pauillac", "margaux", "pomerol", "saint-emilion",
-  "saint-julien", "saint-estephe", "pessac-leognan", "sauternes",
+  "saint-julien", "saint-estephe", "pessac-leognan", "sauternes", "vin-de-france",
   "meursault", "cote-de-nuits", "cote-de-beaune", "chablis",
   "puligny-montrachet", "vosne-romanee", "gevrey-chambertin", "chambolle-musigny",
   "morey-saint-denis", "nuits-saint-georges", "vougeot", "flagey-echezeaux",

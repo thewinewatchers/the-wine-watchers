@@ -110,6 +110,14 @@ export const appellations: Record<
     boutiqueHref: "/boutique/bordeaux",
     boutiqueLabel: "Retour à la boutique Bordeaux",
   },
+  "vin-de-france": {
+    name: "Vin de France",
+    title: "Vin de France – Grands vins et liberté d’expression viticole",
+    description: "Découvrez notre sélection de grands vins commercialisés en Vin de France, des producteurs prestigieux et le cas emblématique de Château Lafleur.",
+    intro: "Vin de France est une dénomination nationale réservée aux vins sans appellation d’origine protégée ni indication géographique protégée. Elle permet notamment aux producteurs d’exprimer leur identité avec une plus grande liberté viticole.",
+    boutiqueHref: "/boutique",
+    boutiqueLabel: "Retour à la boutique",
+  },
   sauternes: {
     name: "Sauternes",
     title: "Vins de Sauternes – Grands vins liquoreux de Bordeaux",
@@ -1492,8 +1500,8 @@ export function esEditorialDefaults(slug: string, fallbackName?: string): Editor
   const name = slug.replaceAll("-", " ").replace(/(^| )\w/g, c => c.toUpperCase());
   return {
     h1: area?.[0] || fallbackName || name,
-    seoTitle: "Denominación · " + name,
-    seoDescription: "Explora los vinos de " + name + " en The Wine Watchers. Consulta nuestra selección, las fichas de cata y los formatos disponibles.",
+    seoTitle: slug === "vin-de-france" ? "Vin de France – Grandes vinos y libertad de expresión vitícola" : "Denominación · " + name,
+    seoDescription: slug === "vin-de-france" ? "Descubre nuestra selección de grandes vinos comercializados como Vin de France, productores prestigiosos y el caso emblemático de Château Lafleur." : "Explora los vinos de " + name + " en The Wine Watchers. Consulta nuestra selección, las fichas de cata y los formatos disponibles.",
     intro: area?.[1], terroir: area?.[2], opinion: area?.[3],
   };
 }

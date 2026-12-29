@@ -347,25 +347,29 @@ export default async function AppellationPage({
           <Link href="/boutique" className="transition hover:text-[#8B1E2D]">
             Boutique
           </Link>
-          <span>/</span>
-          <Link
-            href={appellation.boutiqueHref}
-            className="transition hover:text-[#8B1E2D]"
-          >
-            {appellation.boutiqueHref.includes("bourgogne")
-              ? "Bourgogne"
-              : appellation.boutiqueHref.includes("italie")
-                ? "Italie"
-                : appellation.boutiqueHref.includes("espagne")
-                  ? "Espagne"
-                  : appellation.boutiqueHref.includes("usa")
-                    ? "États-Unis"
-                    : appellation.boutiqueHref.includes("rhone")
-                      ? "Vallée du Rhône"
-                      : appellation.boutiqueHref.includes("champagne")
-                        ? "Champagne"
-                        : "Bordeaux"}
-          </Link>
+          {slug !== "vin-de-france" && (
+            <>
+              <span>/</span>
+              <Link
+                href={appellation.boutiqueHref}
+                className="transition hover:text-[#8B1E2D]"
+              >
+                {appellation.boutiqueHref.includes("bourgogne")
+                  ? "Bourgogne"
+                  : appellation.boutiqueHref.includes("italie")
+                    ? "Italie"
+                    : appellation.boutiqueHref.includes("espagne")
+                      ? "Espagne"
+                      : appellation.boutiqueHref.includes("usa")
+                        ? "États-Unis"
+                        : appellation.boutiqueHref.includes("rhone")
+                          ? "Vallée du Rhône"
+                          : appellation.boutiqueHref.includes("champagne")
+                            ? "Champagne"
+                            : "Bordeaux"}
+              </Link>
+            </>
+          )}
           <span>/</span>
           <span className="font-medium text-[#3b1f1f]">{appellation.name}</span>
         </div>
@@ -381,7 +385,7 @@ export default async function AppellationPage({
           </div>
 
           <p className="mb-2 text-sm uppercase tracking-[0.25em] text-gray-500">
-            Appellation
+            {slug === "vin-de-france" ? "Dénomination nationale" : "Appellation"}
           </p>
 
           <h1 className="mb-3 font-serif text-4xl text-[#3b1f1f] md:text-6xl">
