@@ -21,6 +21,7 @@ type Wine = {
   bottle_size: string | null;
   packaging: string | null;
   image: string | null;
+  additional_images: string[] | null;
   hidden_from_site: boolean | null;
   es_translation?: unknown;
 };
@@ -109,11 +110,13 @@ function descriptionEs(wine: Wine, es: SpanishText, title: string): string {
   add("Formato", wine.bottle_size);
   add("Presentación", packagingEs(wine.packaging));
 
-  const nose = cleanText(es.nose);
-  const palate = cleanText(es.palate);
+  add("Descripción", es.description);
+  add("Nariz", es.nose);
+  add("Boca", es.palate);
+  add("Temperatura de servicio", es.serving_temperature);
+  add("Maridaje", es.pairing);
+  add("Potencial de guarda", es.aging_potential);
 
-  if (nose) parts.push("Nariz: " + nose);
-  if (palate) parts.push("Boca: " + palate);
 
   return parts.join(" ").slice(0, 5000);
 }
@@ -139,7 +142,7 @@ async function getWines(): Promise<Wine[]> {
   for (let start = 0; ; start += pageSize) {
     const { data, error } = await supabase
       .from("wines")
-      .select("id,slug,name,producer,price,stock,weight_kg,bottle_size,packaging,image,hidden_from_site,es_translation")
+      .select("id,slug,name,producer,price,stock,weight_kg,bottle_size,packaging,image,additional_images,hidden_from_site,es_translation")
       .order("id", { ascending: true })
       .range(start, start + pageSize - 1);
 
@@ -154,6 +157,25 @@ async function getWines(): Promise<Wine[]> {
   }
 
   return allWines;
+}
+
+
+function additionalImageXml(wine: Wine, main: string): string {
+  const urls = new Set<string>();
+
+  for (const raw of Array.isArray(wine.additional_images)
+    ? wine.additional_images : []) {
+    if (typeof raw !== "string") continue;
+
+    const url = absoluteUrl(raw);
+
+    if (url && url !== main) urls.add(url);
+    if (urls.size >= 10) break;
+  }
+
+  return Array.from(urls)
+    .map(url => `<g:additional_image_link>${xmlEscape(url)}</g:additional_image_link>`)
+    .join("\n      ");
 }
 
 function createItem(wine: Wine): string | null {
@@ -192,6 +214,7 @@ function createItem(wine: Wine): string | null {
       <description>${xmlEscape(descriptionEs(wine, es, title))}</description>
       <link>${xmlEscape(productUrl)}</link>
       <g:image_link>${xmlEscape(image)}</g:image_link>
+      ${additionalImageXml(wine, image)}
       <g:availability>${availability}</g:availability>
       <g:price>${priceInclVat.toFixed(2)} EUR</g:price>
       <g:condition>new</g:condition>

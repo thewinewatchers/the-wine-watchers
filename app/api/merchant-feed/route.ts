@@ -26,6 +26,13 @@ type Wine = {
   bottle_size: string | null;
   packaging: string | null;
   image: string | null;
+  additional_images: string[] | null;
+  nose: string | null;
+  palate: string | null;
+  serving_temperature: string | null;
+  pairing: string | null;
+  aging_potential: string | null;
+  meta_content: string | null;
   hidden_from_site: boolean | null;
 };
 
@@ -79,8 +86,8 @@ function absoluteUrl(value: string | null): string | null {
   }
 }
 
-function cleanText(value: string | null): string {
-  return (value || "")
+function cleanText(value: unknown): string {
+  return (typeof value === "string" ? value : Array.isArray(value) ? value.filter(v => typeof v === "string").join(" ") : "")
     .replace(/<[^>]*>/g, " ")
     .replace(/\s+/g, " ")
     .trim();
@@ -128,6 +135,13 @@ async function getWines(): Promise<Wine[]> {
           "bottle_size",
           "packaging",
           "image",
+          "additional_images",
+          "nose",
+          "palate",
+          "serving_temperature",
+          "pairing",
+          "aging_potential",
+          "meta_content",
           "hidden_from_site",
         ].join(",")
       )
@@ -145,6 +159,25 @@ async function getWines(): Promise<Wine[]> {
   }
 
   return allWines;
+}
+
+
+function additionalImageXml(wine: Wine, main: string): string {
+  const urls = new Set<string>();
+
+  for (const raw of Array.isArray(wine.additional_images)
+    ? wine.additional_images : []) {
+    if (typeof raw !== "string") continue;
+
+    const url = absoluteUrl(raw);
+
+    if (url && url !== main) urls.add(url);
+    if (urls.size >= 10) break;
+  }
+
+  return Array.from(urls)
+    .map(url => `<g:additional_image_link>${xmlEscape(url)}</g:additional_image_link>`)
+    .join("\n      ");
 }
 
 function createItem(wine: Wine, country: CountryCode): string | null {
@@ -180,16 +213,18 @@ function createItem(wine: Wine, country: CountryCode): string | null {
 
   const title = cleanText(wine.name);
 
-  const description =
-    cleanText(wine.description) ||
-    [
-      wine.name,
-      wine.producer,
-      wine.bottle_size,
-      wine.packaging,
-    ]
-      .filter(Boolean)
-      .join(" - ");
+  const description = [
+    title,
+    wine.producer,
+    wine.bottle_size,
+    wine.packaging,
+    cleanText(wine.description),
+    cleanText(wine.nose) ? "Nez : " + cleanText(wine.nose) : "",
+    cleanText(wine.palate) ? "Bouche : " + cleanText(wine.palate) : "",
+    cleanText(wine.serving_temperature) ? "Température de service : " + cleanText(wine.serving_temperature) : "",
+    cleanText(wine.pairing) ? "Accords mets et vins : " + cleanText(wine.pairing) : "",
+    cleanText(wine.aging_potential) ? "Potentiel de garde : " + cleanText(wine.aging_potential) : ""
+  ].filter(Boolean).join(" ");
 
   const brand = cleanText(wine.producer) || "The Wine Watchers";
 
@@ -205,6 +240,7 @@ function createItem(wine: Wine, country: CountryCode): string | null {
       <description>${xmlEscape(description.slice(0, 5000))}</description>
       <link>${xmlEscape(productUrl)}</link>
       <g:image_link>${xmlEscape(image)}</g:image_link>
+      ${additionalImageXml(wine, image)}
       <g:availability>${availability}</g:availability>
       <g:price>${formatPrice(priceInclVat)}</g:price>
       <g:condition>new</g:condition>
